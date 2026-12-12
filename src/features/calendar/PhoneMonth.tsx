@@ -43,12 +43,14 @@ export function PhoneMonth({ cursor }: { cursor: DayKey }) {
     Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start));
   const info = dayInfo(cursor);
   return (
-    <ScrollView key={start} contentContainerStyle={{ padding: 12, paddingBottom: 100 }}>
-      <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+    <View style={{ flex: 1 }}>
+      {/* The weekday row stays put while the month and the day list scroll under it. */}
+      <View style={{ flexDirection: 'row', paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, borderBottomWidth: 1, borderColor: theme.border }}>
         {visible.slice(0, cols).map(day => (
           <Txt key={day} size="xs" color="textMuted" style={{ flex: 1, textAlign: 'center' }}>{weekdayShort(locale, day)}</Txt>
         ))}
       </View>
+    <ScrollView key={start} contentContainerStyle={{ padding: 12, paddingTop: 6, paddingBottom: 100 }}>
       {Array.from({ length: 6 }, (_, row) => (
         <View key={row} style={{ flexDirection: 'row' }}>
           {visible.slice(row * cols, (row + 1) * cols).map(day => {
@@ -61,8 +63,8 @@ export function PhoneMonth({ cursor }: { cursor: DayKey }) {
               <Pressable key={day} accessibilityRole="button" accessibilityState={{ selected: active }}
                 accessibilityLabel={formatLongDate(locale, day) + (holiday ? ', ' + holiday.name[locale] : '') + ', ' + list.length + (locale === 'vi' ? ' mục' : ' items')}
                 onPress={() => useUi.getState().setCursor(day)}
-                style={({ pressed }) => ({ flex: 1, margin: 1, borderRadius: 14, minHeight: 70, alignItems: 'center',
-                  justifyContent: 'center', borderWidth: 1, borderColor: day === today ? theme.accent : 'transparent',
+                style={({ pressed }) => ({ flex: 1, margin: 1, borderRadius: 14, minHeight: 74, alignItems: 'center',
+                  justifyContent: 'flex-start', paddingTop: 6, borderWidth: 1, borderColor: day === today ? theme.accent : 'transparent',
                   backgroundColor: active ? theme.accent : pressed ? theme.accentSoft : holiday && !otherMonth ? withAlpha(theme.holiday, 0.11) : 'transparent' })}>
                 <Txt weight="semibold" tabular style={{ color: active ? theme.accentText : otherMonth ? theme.textMuted : holiday ? theme.holiday : theme.text }}>
                   {Number(day.slice(-2))}
@@ -110,5 +112,6 @@ export function PhoneMonth({ cursor }: { cursor: DayKey }) {
         </Pressable>
       ))}
     </ScrollView>
+    </View>
   );
 }
