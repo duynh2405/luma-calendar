@@ -28,6 +28,8 @@ export const SYNCED_SETTINGS = [
   'showHolidays',
   'defaultView',
   'defaultDurationMin',
+  'quietStart',
+  'quietEnd',
 ] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -43,6 +45,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showHolidays: true,
   defaultView: 'week',
   defaultDurationMin: 60,
+  quietStart: 0,
+  quietEnd: 0,
 };
 
 export const CALENDAR_COLORS = [

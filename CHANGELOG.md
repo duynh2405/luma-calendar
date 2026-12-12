@@ -3,6 +3,9 @@
 ## [Chưa phát hành] – phản hồi sau M2
 
 ### Thêm
+- **Nhắc quá hạn:** việc đã quá hạn (có bật nhắc) được nhắc lại lúc 9:00 mỗi sáng trong 7 ngày, theo giờ yên lặng. Có test.
+- **Hoãn nhắc (Android/iOS):** thông báo có nút "Hoãn 10 phút" / "Hoãn 1 giờ"; bản hoãn không bị mất khi app lên lịch lại. Chưa thử trên máy thật. Web chưa có nút hoãn.
+- **Giờ yên lặng cho nhắc việc** (Cài đặt → Thông báo, đồng bộ giữa các máy): nhắc rơi vào khoảng này (có thể qua nửa đêm, ví dụ 22:00–07:00) được dời đến lúc hết giờ yên lặng. Có test.
 - Ô ngày ở lịch tháng ghi rõ cả hai lịch: "10/11 ········ 2/10 ÂL"; rê chuột vào ngày nào thì hai lịch Dương/Âm bên trái sáng ngày đó và phần tóm tắt đổi theo.
 - **Nhắc việc (M4, phần lõi):** chọn nhắc (đúng giờ / 10 phút / 30 phút / 1 giờ / 1 ngày) cho sự kiện và công việc; lõi lên lịch thuần có test (bỏ qua việc đã xong/đã xóa, mở rộng sự kiện lặp, tối đa 60 thông báo); thông báo cục bộ trên Android/iOS (chạy offline), thông báo trình duyệt khi đang mở app trên web; mục Thông báo trong Cài đặt. Thêm `eas.json` để build APK.
 - **Sao lưu tự động** mỗi ngày trên máy (giữ 7 bản), khôi phục hoặc tải về trong Cài đặt.

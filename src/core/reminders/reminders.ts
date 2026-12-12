@@ -13,6 +13,27 @@ import { instantToWall, wallToInstant } from '../time/zone';
 
 export const DEFAULT_ALL_DAY_MIN = 9 * 60;
 export const MAX_SCHEDULED = 60;
+/** Overdue tasks are nudged each morning for this many days after the deadline. */
+export const OVERDUE_NUDGE_DAYS = 7;
+
+/** Quiet hours: minutes since midnight; may wrap past midnight (e.g. 22:00 → 07:00). start === end means off. */
+export interface QuietHours {
+  startMin: number;
+  endMin: number;
+}
+
+/** If `ms` falls inside the quiet window (display zone), return the moment the window ends; otherwise `ms`. */
+export function shiftOutOfQuiet(ms: number, q: QuietHours | null | undefined, tz: string): number {
+  if (!q || q.startMin === q.endMin) return ms;
+  const w = instantToWall(ms, tz);
+  const m = w.minutes;
+  const wraps = q.startMin > q.endMin;
+  const inside = wraps ? m >= q.startMin || m < q.endMin : m >= q.startMin && m < q.endMin;
+  if (!inside) return ms;
+  // Window ends today if we're before its end (after-midnight part, or non-wrapping), otherwise tomorrow.
+  const endDay = wraps && m >= q.startMin ? addDays(w.day, 1) : w.day;
+  return Date.parse(wallToInstant(endDay, q.endMin, tz));
+}
 
 export interface PlannedReminder {
   /** Stable: same item + occurrence + offset → same id, so rescheduling never duplicates. */
@@ -24,6 +45,8 @@ export interface PlannedReminder {
   allDay: boolean;
   offsetMin: number;
   kind: 'event' | 'task';
+  /** Task already past its deadline: a daily nudge at 09:00 instead of a before-start reminder. */
+  overdue?: boolean;
   refId: ID;
   day: DayKey;
 }
@@ -35,6 +58,7 @@ export function planReminders(input: {
   nowMs: number;
   horizonDays?: number;
   limit?: number;
+  quiet?: QuietHours | null;
 }): PlannedReminder[] {
   const { events, tasks, tz, nowMs } = input;
   const today = instantToWall(nowMs, tz).day;
@@ -42,8 +66,9 @@ export function planReminders(input: {
   const out: PlannedReminder[] = [];
 
   const push = (p: Omit<PlannedReminder, 'fireAt' | 'id'> & { baseMs: number; key: string }) => {
-    const fireMs = p.baseMs - p.offsetMin * 60_000;
-    if (fireMs <= nowMs) return;
+    const rawMs = p.baseMs - p.offsetMin * 60_000;
+    if (rawMs <= nowMs) return;
+    const fireMs = shiftOutOfQuiet(rawMs, input.quiet, tz);
     const { baseMs: _b, key, ...rest } = p;
     out.push({ ...rest, id: `${key}|${p.offsetMin}`, fireAt: new Date(fireMs).toISOString() });
   };
@@ -71,6 +96,28 @@ export function planReminders(input: {
     if (t.deletedAt || !t.dueDay || !t.reminders?.length || t.status === 'done' || t.status === 'cancelled') continue;
     if (t.dueDay > to) continue;
     const startMs = Date.parse(wallToInstant(t.dueDay, t.dueMin ?? DEFAULT_ALL_DAY_MIN, tz));
+    if (startMs <= nowMs) {
+      // Overdue: one nudge per morning (09:00) for a week, then give up.
+      for (let i = 0; i <= OVERDUE_NUDGE_DAYS; i++) {
+        const day = addDays(today, i);
+        if (day > addDays(t.dueDay, OVERDUE_NUDGE_DAYS)) break;
+        const rawMs = Date.parse(wallToInstant(day, DEFAULT_ALL_DAY_MIN, tz));
+        if (rawMs <= nowMs) continue;
+        out.push({
+          id: `o:${t.id}:${t.dueDay}:${day}`,
+          fireAt: new Date(shiftOutOfQuiet(rawMs, input.quiet, tz)).toISOString(),
+          title: t.title,
+          startsAt: new Date(startMs).toISOString(),
+          allDay: t.dueMin === null,
+          offsetMin: 0,
+          kind: 'task',
+          overdue: true,
+          refId: t.id,
+          day: t.dueDay,
+        });
+      }
+      continue;
+    }
     for (const offsetMin of new Set(t.reminders)) {
       push({
         baseMs: startMs,
@@ -91,6 +138,10 @@ export function planReminders(input: {
 
 /** Vietnamese/English body text: "Bắt đầu lúc 14:00 (còn 30 phút)". */
 export function reminderBody(p: PlannedReminder, locale: 'vi' | 'en', tz: string): string {
+  if (p.overdue) {
+    const d = p.day;
+    return locale === 'vi' ? `Quá hạn từ ${d.slice(8)}/${d.slice(5, 7)}` : `Overdue since ${d.slice(8)}/${d.slice(5, 7)}`;
+  }
   const w = instantToWall(p.startsAt, tz);
   const hh = `${String(Math.floor(w.minutes / 60)).padStart(2, '0')}:${String(w.minutes % 60).padStart(2, '0')}`;
   const left =

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CalendarEvent, Task } from '../model/types';
-import { planReminders, reminderBody } from './reminders';
+import { planReminders, reminderBody, shiftOutOfQuiet } from './reminders';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const base = { calendarId: 'c', description: '', location: '', color: null, createdAt: '', updatedAt: '', deletedAt: null };
@@ -57,5 +57,50 @@ describe('planReminders', () => {
   it('writes a readable body', () => {
     const [r] = planReminders({ events: [ev({ id: 'a', reminders: [30] })], tasks: [], tz: TZ, nowMs: now });
     expect(reminderBody(r, 'vi', TZ)).toBe('Bắt đầu 14:00 (còn 30 phút)');
+  });
+});
+
+describe('quiet hours', () => {
+  const q = { startMin: 22 * 60, endMin: 7 * 60 };
+  const at = (iso: string) => Date.parse(iso);
+  it('leaves times outside the window alone', () => {
+    expect(shiftOutOfQuiet(at('2026-11-27T05:00:00.000Z'), q, TZ)).toBe(at('2026-11-27T05:00:00.000Z')); // 12:00 local
+  });
+  it('moves late-evening times to next morning', () => {
+    // 23:00 local (16:00Z) → 07:00 local next day (00:00Z on 28th)
+    expect(shiftOutOfQuiet(at('2026-11-27T16:00:00.000Z'), q, TZ)).toBe(at('2026-11-28T00:00:00.000Z'));
+  });
+  it('moves early-morning times to the same morning', () => {
+    // 03:00 local (20:00Z on 26th) → 07:00 local (00:00Z on 27th)
+    expect(shiftOutOfQuiet(at('2026-11-26T20:00:00.000Z'), q, TZ)).toBe(at('2026-11-27T00:00:00.000Z'));
+  });
+  it('supports a same-day window and "off"', () => {
+    const noon = { startMin: 12 * 60, endMin: 13 * 60 };
+    expect(shiftOutOfQuiet(at('2026-11-27T05:30:00.000Z'), noon, TZ)).toBe(at('2026-11-27T06:00:00.000Z'));
+    expect(shiftOutOfQuiet(at('2026-11-27T16:00:00.000Z'), { startMin: 0, endMin: 0 }, TZ)).toBe(at('2026-11-27T16:00:00.000Z'));
+    expect(shiftOutOfQuiet(at('2026-11-27T16:00:00.000Z'), null, TZ)).toBe(at('2026-11-27T16:00:00.000Z'));
+  });
+  it('planReminders applies it', () => {
+    const list = planReminders({ events: [ev({ id: 'n', reminders: [0], start: '2026-11-27T16:30:00.000Z', end: '2026-11-27T17:00:00.000Z' })], tasks: [], tz: TZ, nowMs: now, quiet: q });
+    expect(list[0].fireAt).toBe('2026-11-28T00:00:00.000Z');
+  });
+});
+
+describe('overdue tasks', () => {
+  const task = (o: Partial<Task> & { id: string }): Task =>
+    ({ ...base, title: 'Nộp báo cáo', status: 'todo', dueDay: '2026-11-25', dueMin: null, reminders: [0], ...o }) as unknown as Task;
+  it('nudges at 09:00 each morning for a week after the deadline', () => {
+    const list = planReminders({ events: [], tasks: [task({ id: 't' })], tz: TZ, nowMs: now });
+    expect(list.every((r) => r.overdue)).toBe(true);
+    // now = 27/11 08:00 local → 09:00 on 27, 28, 29, 30/11, 1/12 (last = due 25/11 + 7 = 2/12)…
+    expect(list[0].fireAt).toBe('2026-11-27T02:00:00.000Z');
+    expect(list.at(-1)!.day).toBe('2026-11-25');
+    expect(list.at(-1)!.fireAt).toBe('2026-12-02T02:00:00.000Z');
+    expect(list).toHaveLength(6);
+  });
+  it('ignores done tasks and tasks without reminders; body says overdue', () => {
+    expect(planReminders({ events: [], tasks: [task({ id: 'd', status: 'done' }), task({ id: 'n', reminders: [] })], tz: TZ, nowMs: now })).toEqual([]);
+    const [r] = planReminders({ events: [], tasks: [task({ id: 't' })], tz: TZ, nowMs: now });
+    expect(reminderBody(r, 'vi', TZ)).toBe('Quá hạn từ 25/11');
   });
 });

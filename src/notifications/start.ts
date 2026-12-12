@@ -18,6 +18,7 @@ export async function replanReminders() {
     tasks: Object.values(s.tasks).filter((t) => shown(t.calendarId)),
     tz,
     nowMs: Date.now(),
+    quiet: { startMin: s.settings.quietStart ?? 0, endMin: s.settings.quietEnd ?? 0 },
   });
   await applyReminders(list, (p) => reminderBody(p, s.settings.locale, tz));
 }
@@ -31,7 +32,7 @@ export function startReminders() {
   if (started) return;
   started = true;
   useData.subscribe((s, prev) => {
-    if (s.events !== prev.events || s.tasks !== prev.tasks || s.calendars !== prev.calendars || s.settings.timeZone !== prev.settings.timeZone) schedule(1500);
+    if (s.events !== prev.events || s.tasks !== prev.tasks || s.calendars !== prev.calendars || s.settings.timeZone !== prev.settings.timeZone || s.settings.quietStart !== prev.settings.quietStart || s.settings.quietEnd !== prev.settings.quietEnd) schedule(1500);
   });
   setInterval(() => schedule(0), 10 * 60_000);
   schedule(500);

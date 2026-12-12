@@ -135,4 +135,7 @@ export interface Settings {
   showHolidays: boolean;
   defaultView: ViewMode;
   defaultDurationMin: number;
+  /** Quiet hours for reminders (minutes since midnight, may wrap midnight); equal values = off. */
+  quietStart: number;
+  quietEnd: number;
 }

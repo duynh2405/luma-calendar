@@ -6,6 +6,10 @@ import type { PlannedReminder } from '@/core/reminders/reminders';
 
 export type Permission = 'granted' | 'denied' | 'undetermined';
 const CHANNEL = 'reminders';
+const CATEGORY = 'reminder';
+const SNOOZE_PREFIX = 'snooze:';
+/** Action id → minutes. */
+const SNOOZES: Record<string, number> = { snooze10: 10, snooze60: 60 };
 let ready = false;
 
 async function setup() {
@@ -13,6 +17,21 @@ async function setup() {
   ready = true;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  });
+  await Notifications.setNotificationCategoryAsync(CATEGORY, [
+    { identifier: 'snooze10', buttonTitle: 'Hoãn 10 phút', options: { opensAppToForeground: false } },
+    { identifier: 'snooze60', buttonTitle: 'Hoãn 1 giờ', options: { opensAppToForeground: false } },
+  ]);
+  // Snooze = a one-off notification for later; it keeps the original content and survives replanning.
+  Notifications.addNotificationResponseReceivedListener((r) => {
+    const mins = SNOOZES[r.actionIdentifier];
+    if (!mins) return;
+    const c = r.notification.request.content;
+    void Notifications.scheduleNotificationAsync({
+      identifier: `${SNOOZE_PREFIX}${Date.now()}`,
+      content: { title: c.title ?? '', body: c.body ?? '', data: c.data, categoryIdentifier: CATEGORY },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: mins * 60, channelId: CHANNEL },
+    });
   });
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
@@ -39,11 +58,14 @@ export async function requestReminderPermission(): Promise<Permission> {
 export async function applyReminders(list: PlannedReminder[], body: (p: PlannedReminder) => string): Promise<void> {
   await setup();
   if ((await reminderPermission()) !== 'granted') return;
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  // Cancel our plan but keep pending snoozes.
+  for (const n of await Notifications.getAllScheduledNotificationsAsync()) {
+    if (!n.identifier.startsWith(SNOOZE_PREFIX)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+  }
   for (const p of list) {
     await Notifications.scheduleNotificationAsync({
       identifier: p.id,
-      content: { title: p.title, body: body(p), data: { kind: p.kind, refId: p.refId, day: p.day } },
+      content: { title: p.title, body: body(p), categoryIdentifier: CATEGORY, data: { kind: p.kind, refId: p.refId, day: p.day } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(p.fireAt), channelId: CHANNEL },
     });
   }
