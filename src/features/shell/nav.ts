@@ -1,6 +1,6 @@
 /** Navigation helpers shared by the sidebar, bottom tabs and shortcuts. */
 import { router } from 'expo-router';
-import { CalendarDays, CheckSquare, Clock, type LucideIcon, Settings } from 'lucide-react-native';
+import { CalendarDays, Clock, type LucideIcon, Settings } from 'lucide-react-native';
 
 import { nowWall } from '@/core/time/zone';
 import { useData } from '@/data/store';
@@ -21,7 +21,8 @@ export function navItems(T: T): { key: Section | 'settings'; label: string; icon
   return [
     { key: 'upcoming', label: T('navUpcoming'), icon: Clock },
     { key: 'calendar', label: T('navCalendar'), icon: CalendarDays },
-    { key: 'tasks', label: T('navTasks'), icon: CheckSquare },
+    // The Tasks tab was removed from navigation (owner, 12/12/2026). The /tasks route and task data stay:
+    // tasks still show in Upcoming and the calendar, and quick-add still creates them.
     { key: 'settings', label: T('settings'), icon: Settings },
   ];
 }

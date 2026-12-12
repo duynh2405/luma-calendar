@@ -121,7 +121,7 @@ export function Sidebar({ active: section, onNavigate }: { active: Section; onNa
           }}
         />
         <NavRow
-          icon={navItems(T)[3].icon}
+          icon={navItems(T).find((n) => n.key === 'settings')!.icon}
           label={T('settings')}
           onPress={() => {
             onNavigate?.();

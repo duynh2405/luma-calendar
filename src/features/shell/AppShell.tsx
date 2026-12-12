@@ -193,9 +193,6 @@ function useKeyboardShortcuts(active: Section) {
         case '2':
           goTo('calendar');
           break;
-        case '3':
-          goTo('tasks');
-          break;
         case '/':
           ui.setSearch(true);
           break;
