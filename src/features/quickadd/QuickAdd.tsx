@@ -9,6 +9,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { parseQuickAdd } from '@/core/nlp/quickadd';
 import { applyVoiceFormula } from '@/core/nlp/voice';
 import type { CalendarEvent } from '@/core/model/types';
+import { DEFAULT_EVENT_COLOR, DEFAULT_EVENT_REMINDERS } from '@/core/model/defaults';
 import { addDays } from '@/core/time/days';
 import { formatMinutes, todayKey, wallToInstant } from '@/core/time/zone';
 import { activeCalendars, defaultCalendarId, useData } from '@/data/store';
@@ -68,26 +69,26 @@ export function QuickAdd({ autoFocus, onCreated }: { autoFocus?: boolean; onCrea
               title: parsed.title,
               description: '',
               location: parsed.location,
-              color: null,
+              color: DEFAULT_EVENT_COLOR,
               allDay: false,
               start: wallToInstant(day, parsed.startMin, tz),
               end: wallToInstant(day, parsed.endMin ?? parsed.startMin + 60, tz),
               timeZone: tz,
               recurrence: parsed.recurrence,
-              reminders: parsed.reminders,
+              reminders: parsed.reminders.length ? parsed.reminders : [...DEFAULT_EVENT_REMINDERS],
             }
           : {
               calendarId,
               title: parsed.title,
               description: '',
               location: parsed.location,
-              color: null,
+              color: DEFAULT_EVENT_COLOR,
               allDay: true,
               start: day,
               end: addDays(day, 1),
               timeZone: null,
               recurrence: parsed.recurrence,
-              reminders: parsed.reminders,
+              reminders: parsed.reminders.length ? parsed.reminders : [...DEFAULT_EVENT_REMINDERS],
             };
       // A range that ends before it starts (e.g. 22h–2h) ends the next day.
       if (!fields.allDay && fields.end <= fields.start) fields.end = wallToInstant(addDays(day, 1), parsed.endMin ?? 0, tz);

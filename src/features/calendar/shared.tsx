@@ -1,3 +1,4 @@
+import { DEFAULT_EVENT_COLOR, DEFAULT_EVENT_REMINDERS } from '@/core/model/defaults';
 import { Check, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -81,7 +82,8 @@ export function newDraft(day: DayKey, startMin: number, endMin: number, allDay =
     endMin: overflow ? endMin % 1440 : endMin,
     location: '',
     description: '',
-    color: null,
+    color: DEFAULT_EVENT_COLOR,
+    reminders: [...DEFAULT_EVENT_REMINDERS],
   };
 }
 

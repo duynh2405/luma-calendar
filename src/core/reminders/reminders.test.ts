@@ -104,3 +104,18 @@ describe('overdue tasks', () => {
     expect(reminderBody(r, 'vi', TZ)).toBe('Quá hạn từ 25/11');
   });
 });
+
+describe('long reminders', () => {
+  it('schedules a "10 days before" reminder for an event 35 days away (beyond the 30-day horizon)', () => {
+    const tz = 'Asia/Ho_Chi_Minh';
+    const nowMs = Date.parse('2026-12-12T03:00:00Z');
+    const start = '2027-01-16T03:00:00Z'; // 35 days ahead
+    const ev = {
+      id: 'e1', createdAt: '', updatedAt: '', deletedAt: null, calendarId: 'c', title: 'Xa', description: '', location: '',
+      color: null, allDay: false, start, end: '2027-01-16T04:00:00Z', timeZone: tz, reminders: [10 * 1440],
+    } as never;
+    const plan = planReminders({ events: [ev], tasks: [], tz, nowMs });
+    expect(plan).toHaveLength(1);
+    expect(plan[0].fireAt).toBe('2027-01-06T03:00:00.000Z');
+  });
+});

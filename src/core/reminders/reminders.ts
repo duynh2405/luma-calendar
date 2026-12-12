@@ -62,7 +62,10 @@ export function planReminders(input: {
 }): PlannedReminder[] {
   const { events, tasks, tz, nowMs } = input;
   const today = instantToWall(nowMs, tz).day;
-  const to = addDays(today, input.horizonDays ?? 30);
+  // A reminder set "N days before" must be scheduled while its event is still N days beyond the plain horizon,
+  // otherwise it would already be in the past by the time the event enters the window.
+  const maxOffsetMin = Math.max(0, ...events.flatMap((e) => e.reminders ?? []), ...tasks.flatMap((t) => t.reminders ?? []));
+  const to = addDays(today, (input.horizonDays ?? 30) + Math.ceil(maxOffsetMin / 1440));
   const out: PlannedReminder[] = [];
 
   const push = (p: Omit<PlannedReminder, 'fireAt' | 'id'> & { baseMs: number; key: string }) => {
