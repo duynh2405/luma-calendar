@@ -5,7 +5,7 @@
  */
 import { Plus } from 'lucide-react-native';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, type PointerEvent as RNPointerEvent, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, type PointerEvent as RNPointerEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { dayInfo } from '@/core/lunar/dayinfo';
 import { layoutSpanRowVisible } from '@/core/layout/layout';
@@ -22,7 +22,10 @@ import { pointFrom, type Pt, rectOf, usePointerDrag } from './use-pointer-drag';
 import { useUi } from './ui-store';
 
 const BAR_H = 22;
-const CELL_HEADER = 26;
+const CELL_HEADER_WIDE = 26;
+/** Phone: two stacked lines (solar number, lunar date) because a cell is only ~50dp wide. */
+const CELL_HEADER_COMPACT = 42;
+const COMPACT_BELOW = 600;
 
 export function MonthView({ cursor }: { cursor: DayKey }) {
   const t = useTheme();
@@ -33,6 +36,8 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
   const editor = useUi((s) => s.editor);
   const taskPanel = useUi((s) => s.taskPanel);
   const gridRef = useRef<ComponentRef<typeof View>>(null);
+  const compact = useWindowDimensions().width < COMPACT_BELOW;
+  const CELL_HEADER = compact ? CELL_HEADER_COMPACT : CELL_HEADER_WIDE;
   const [rowHeight, setRowHeight] = useState(100);
   const [hoverDay, setHoverDay] = useState<DayKey | null>(null);
   const [preview, setPreview] = useState<{ event: DisplayEvent; deltaDays: number } | null>(null);
@@ -171,7 +176,7 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
                     }}
                     accessibilityLabel={d}
                   >
-                    <View style={styles.cellHeader}>
+                    <View style={[styles.cellHeader, compact && styles.cellHeaderCompact, { height: CELL_HEADER }]}>
                       <Pressable
                         onPress={() => {
                           useUi.getState().setCursor(d);
@@ -195,7 +200,7 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
                           {`${Number(d.slice(8))}/${parseDayKey(d).m}`}
                         </Txt>
                       </Pressable>
-                      {holiday ? (
+                      {compact ? null : holiday ? (
                         <Txt size="xs" color="holiday" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
                           {holiday.name[locale]}
                         </Txt>
@@ -203,8 +208,8 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
                         <View style={{ flex: 1 }} />
                       )}
                       {settings.showLunar ? (
-                        <Txt size="xs" color={info.isLunarMarker ? 'holiday' : 'lunar'} tabular>
-                          {`${info.lunar.day}/${info.lunar.month}${info.lunar.leap ? 'N' : ''} ${vi ? 'ÂL' : 'LN'}`}
+                        <Txt size="xs" color={info.isLunarMarker || (compact && holiday) ? 'holiday' : 'lunar'} tabular numberOfLines={1}>
+                          {`${info.lunar.day}/${info.lunar.month}${info.lunar.leap ? 'N' : ''}${compact ? '' : ` ${vi ? 'ÂL' : 'LN'}`}`}
                         </Txt>
                       ) : null}
                     </View>
@@ -273,7 +278,8 @@ const styles = StyleSheet.create({
   weekHeaderCell: { flex: 1, alignItems: 'center', paddingVertical: 6 },
   weekRow: { flex: 1, flexDirection: 'row', borderBottomWidth: 1, minHeight: 72 },
   cell: { flex: 1, borderLeftWidth: 1, minWidth: 0 },
-  cellHeader: { height: CELL_HEADER, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
+  cellHeaderCompact: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 0 },
+  cellHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   dateBadge: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   plusWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   plus: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },

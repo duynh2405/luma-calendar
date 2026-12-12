@@ -6,7 +6,8 @@
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLocale } from '@/i18n';
 import { Button, Txt } from '@/ui/primitives';
@@ -27,6 +28,8 @@ export function AppInfo() {
   const vi = useLocale() === 'vi';
   const { isUpdatePending } = Updates.useUpdates();
   const [minimized, setMinimized] = useState(false);
+  const phone = useWindowDimensions().width < 768;
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (!Updates.isEnabled) return;
@@ -46,7 +49,7 @@ export function AppInfo() {
   const pending = Updates.isEnabled && isUpdatePending;
 
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', right: 8, bottom: 6, left: 8, alignItems: 'flex-end', gap: 8 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', right: 8, left: 8, bottom: phone ? 68 + insets.bottom : 6, alignItems: phone ? 'flex-start' : 'flex-end', gap: 8 }}>
       {pending && !minimized ? (
         <View
           style={{
