@@ -1,63 +1,41 @@
 # Tình trạng dự án
 
-**Cập nhật:** 27/11/2026 · **Milestone:** M2 – Lặp lại + Công việc + Hôm nay · **Trạng thái:** chờ chủ sản phẩm kiểm thử
-(M1 đã được chủ sản phẩm xác nhận.)
+**Cập nhật:** 12/12/2026 · **Phiên bản:** 0.2.0 · **Đang làm:** M4 (nhắc việc, bản Android) · Chủ sản phẩm chưa duyệt M2, M3, M4.
+Trạng thái duyệt: M0, M1 đã xác nhận · M2 chờ kiểm thử của chủ sản phẩm · M3, M4 chưa duyệt (đang làm).
 
-## Đã xong (M2)
-- **Sự kiện lặp lại:** hằng ngày / tuần (nhiều thứ) / T2–T6 / tháng (theo ngày hoặc "thứ X tuần n", "cuối tháng") / năm,
-  khoảng lặp tùy chỉnh, kết thúc theo ngày hoặc số lần. Hiển thị trong mọi chế độ xem.
-- **Lặp theo âm lịch:** hằng tháng âm (mặc định tính cả tháng nhuận) và hằng năm âm (mặc định bỏ tháng nhuận);
-  ngày 30 của tháng thiếu → ngày 29; chuỗi bắt đầu trong tháng nhuận lặp ở tháng thường.
-- **Sửa / kéo / xóa một lần lặp:** hỏi "Chỉ sự kiện này / Sự kiện này và các sự kiện sau / Tất cả".
-- **Công việc:** Inbox, Hôm nay (gồm quá hạn), Sắp tới, Tất cả, Đã hoàn thành, theo danh mục; ưu tiên, trạng thái,
-  ngày bắt đầu, hạn chót (+ giờ), dự kiến, tiến độ tự tính (ghi đè được), danh sách kiểm, việc con, lặp lại
-  (hoàn thành → chuyển sang hạn kế tiếp, lưu lịch sử), **lên lịch làm** (khối thời gian trên lịch, giữ nguyên hạn chót).
-- Task có hạn hiện trên lịch (dải cả ngày / ô tháng / lịch trình), tick hoàn thành ngay trên lịch, kéo để dời hạn.
-- **Màn Hôm nay:** ngày dương + âm + Can Chi + ngày lễ, ô tạo nhanh, sự kiện tiếp theo (đếm ngược),
-  lịch hôm nay, khoảng trống trong giờ làm, việc hôm nay + tiến độ, ưu tiên cao, 7 ngày tới, chưa lên lịch.
-- **Tạo nhanh tiếng Việt:** hiểu ngày (mai, mốt, thứ Hai tuần sau, 5/12, ngày 15, cuối tuần), giờ & khoảng giờ có buổi
-  (7h sáng, 2 chiều, 8–12h), ngày âm, lặp (hằng ngày/tuần/tháng/năm, mỗi thứ 2), nhắc (trước 1 ngày, 2 tiếng),
-  `#danh-mục`, `!1–!3`, "tại …". Hiện các phần đã hiểu dạng chip; chỗ đoán phải nhấn Enter lần 2.
-- **Tìm kiếm** (Ctrl+K hoặc `/`) có dấu / không dấu trên sự kiện và công việc.
-- Điều hướng mới: sidebar (Hôm nay · Lịch · Công việc), thanh tab dưới trên điện thoại; phím 1/2/3.
-- Thùng rác có công việc; sao lưu JSON schema 2 (vẫn nhập được file schema 1).
+Cách đọc bảng: **Có mã** = đã viết và nằm trong git. **Test tự động** = có Vitest/SQL phủ phần lõi (`npm test`).
+**Đã chạy thử** = có người hoặc em đã thao tác thật ở đúng nền tảng (không tính test tự động). Ô trống / "chưa" = chưa kiểm.
 
-## Đã tự kiểm thử
-- **Tự động:** 186 test (lịch âm, lặp lại, sửa theo phạm vi, parser tạo nhanh với các câu ví dụ của chủ sản phẩm,
-  task, store), typecheck, lint (0 cảnh báo), build web production.
-- **Trình duyệt (Chrome 1440×900 và 375×812):** tạo bằng 5 câu tiếng Việt khác nhau (gồm câu mơ hồ cần xác nhận) ·
-  sự kiện lặp hằng tuần hiện đúng các tuần · kéo một lần lặp → "Chỉ sự kiện này" (tuần sau không đổi) ·
-  kéo → "Sự kiện này và các sự kiện sau" (các tuần sau đổi, lần đã sửa riêng giữ nguyên) · form của một lần lặp
-  hiện "Thuộc chuỗi lặp" + "Sửa cả chuỗi" · tạo task, danh sách kiểm, việc con, tiến độ tự tính (33%) ·
-  lên lịch làm · tìm "thiet bi" không dấu · màn Hôm nay trên desktop và điện thoại.
+| Tính năng | Web | Android (APK) | Test tự động | Đã chạy thử |
+|---|---|---|---|---|
+| Lịch Ngày · 3 ngày · Tuần · Tháng · Lịch trình, lịch âm, Can Chi, ngày lễ | có mã | có mã | lõi lịch âm, layout, thời gian | web: chủ sản phẩm (M1). Android: chủ sản phẩm đã xem lịch tháng trên điện thoại (12/12) |
+| Mở app vào lịch Tháng (mặc định) | có mã | có mã (qua cập nhật OTA) | không | web: em đã mở thử. Android: chưa |
+| Sự kiện, nhiều lịch, thùng rác, Hoàn tác | có mã | có mã | store, model | web: chủ sản phẩm (M1). Android: chưa |
+| Lặp lại dương/âm, sửa một lần / các lần sau / tất cả | có mã | có mã | recurrence | web: em (M2). Android: chưa |
+| Công việc, việc con, danh sách kiểm, lên lịch làm | có mã | có mã | store, rules | web: em (M2). Android: chưa |
+| Tạo nhanh tiếng Việt, tìm kiếm không dấu | có mã | có mã | quickadd, parse | web: em (M2). Android: chưa |
+| Nhập giọng nói | có mã (web) | không có | voice (phân tích câu) | chưa |
+| Nhắc việc: giờ nhắc, giờ yên lặng, nhắc quá hạn | có mã (chỉ khi tab đang mở) | có mã (thông báo cục bộ) | reminders | chưa thử gửi thông báo thật |
+| Hoãn nhắc 10 phút / 1 giờ | không có | có mã | không (phần gắn vào hệ điều hành) | chưa |
+| Đăng nhập email (mã OTP), đồng bộ Supabase | có mã | có mã | engine, merge, RLS (supabase/tests) | web: có. Android: chưa chắc đồng bộ chạy |
+| Đăng nhập Google | có mã | có mã | không | web: em thử thành công 12/12 (tài khoản Test user). Android: chưa |
+| Sao lưu tự động hằng ngày (giữ 7), khôi phục | có mã | có mã | không riêng | chưa |
+| Xuất/nhập JSON, nhập .ics | có mã | **ẩn** (chưa làm file native) | ics parse, model | web: có (M1). Android: không có tính năng |
+| Đăng ký lịch qua link ICS | có mã | có mã | ics parse | chưa |
+| PWA (cài như app, offline) | có mã | không áp dụng | không | chưa |
+| Nhãn phiên bản (góc dưới) + pop-up cập nhật OTA | nhãn: có | có | không | Android: chủ sản phẩm thấy pop-up hoạt động (12/12) |
 
-## Lỗi phát hiện & đã sửa trong lúc làm
-- Parser hiểu "chị **Mai**" là "ngày mai" → thêm quy tắc tên người.
-- Màn cũ vẫn mount khi chuyển màn → hai hộp thoại, phím tắt chạy hai lần (Ctrl+Z có thể hoàn tác 2 bước).
-  Đã chuyển sang thay thế màn (replace) + chỉ màn đang hiện nghe phím.
-- Gọi `Date.now()` trong lúc render (React Compiler) → đưa thời gian vào state.
-- Selector trả mảng mới mỗi lần render (nguy cơ render vô hạn) → dùng useMemo.
+**Kiểm tự động hiện tại:** 220 test Vitest, `npm run typecheck`, `npm run lint` đều qua (12/12).
 
-## Chưa làm / giới hạn đã biết
-- Nhắc nhở mới **được lưu** (từ tạo nhanh) nhưng **chưa gửi thông báo** — làm ở M4.
-- Chưa có giao diện thêm nhắc nhở trong form sự kiện/công việc (sẽ làm cùng M4).
-- Sửa quy tắc lặp của một lần lặp phải qua "Sửa cả chuỗi" (áp cho cả chuỗi).
-- Liên kết sự kiện ↔ việc chuẩn bị/hậu kỳ: dữ liệu đã có, giao diện tạo liên kết chưa có (dự kiến M6 cùng template).
-- Kéo task từ danh sách thả vào lịch chưa có (dùng nút "Lên lịch làm").
-- Lịch ngày lễ chưa bật/tắt từng ngày (chỉ bật/tắt chung).
-- Kéo thả cảm ứng, vuốt đổi ngày trên điện thoại: M6. Tooltip trên web chưa hiện.
-- Dữ liệu vẫn chỉ ở trình duyệt (đồng bộ ở M3) → nhớ xuất JSON.
+## Đã biết còn thiếu
+- Xuất/nhập file và nhắc việc thật trên Android chưa thử; Web Push (nhắc khi đóng trình duyệt) chưa làm.
+- Chưa có xóa tài khoản trong app, chưa có chính sách riêng tư công khai (cần cho Google Play).
+- Tách dữ liệu theo tài khoản khi đổi người đăng nhập chưa kiểm chứng (xem `docs/PLAY-PLAN.md`, mục P0).
+- Màn "Hôm nay" đã được thay bằng "Công việc sắp tới".
 
-## Rủi ro
-- Chuỗi lặp rất dài + nhiều ngoại lệ chưa đo hiệu năng trên máy yếu.
-- Parser chỉ hiểu các mẫu câu đã viết luật; câu lạ sẽ thành tiêu đề nguyên văn (an toàn nhưng cần sửa tay).
+## Hạ tầng và vận hành
+- Supabase gói miễn phí tự **tạm dừng** khi lâu không dùng; khi đó đăng nhập/đồng bộ không chạy cho tới khi bấm Resume (xem `docs/RELEASE.md`).
+- Đăng nhập Google: app Google Cloud đang ở chế độ Testing, chỉ email trong danh sách Test users đăng nhập được.
 
-## Thao tác chủ sản phẩm cần kiểm tra
-1. Màn **Hôm nay**: có đúng thứ bạn cần xem mỗi sáng không? Thiếu/thừa khối nào?
-2. Gõ tạo nhanh 10–20 câu theo cách bạn hay nói (ghi lại câu nào hiểu sai để mình bổ sung luật).
-3. Tạo sự kiện lặp: họp hằng tuần, giỗ theo âm lịch (ví dụ "giỗ ông 10/3 âm hằng năm"), mùng 1 & rằm hằng tháng.
-4. Kéo / sửa / xóa một lần lặp với cả ba lựa chọn phạm vi.
-5. Màn **Công việc**: Inbox → phân loại, đặt hạn, việc con, danh sách kiểm, việc lặp (hoàn thành xem hạn tự nhảy).
-6. "Lên lịch làm" cho một việc rồi xem trên lịch; tick việc ngay trên lịch.
-7. Tìm kiếm (Ctrl+K) gõ không dấu.
-8. Trên điện thoại: tab dưới, nút +, mở/sửa sự kiện và công việc.
+## Việc kế tiếp
+Xem `docs/ROADMAP.md` (M4 còn: tóm tắt ngày, Web Push, hướng dẫn tắt tối ưu pin) và `docs/PLAY-PLAN.md` (đề xuất đưa lên Google Play, chờ chủ sản phẩm duyệt).
