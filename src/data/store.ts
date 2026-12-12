@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showWeekends: true,
   showLunar: true,
   showHolidays: true,
-  defaultView: 'week',
+  defaultView: 'month',
   defaultDurationMin: 60,
   quietStart: 0,
   quietEnd: 0,
@@ -243,7 +243,11 @@ export const useData = create<DataState>((set, get) => {
       }
       // Light means light: the old default "follow system" made the app dark on dark-mode machines.
       if (settings.theme === 'system') settings.theme = 'light';
+      // The app now opens on the month view; the old default ("week") moves to it once, and the change syncs.
+      const moveToMonth = settings.defaultView === 'week';
+      if (moveToMonth) settings.defaultView = 'month';
       set({ ...data, settings, loaded: true });
+      if (moveToMonth) get().updateSettings({ defaultView: 'month' });
 
       const meta = raw[KEY.meta] as { schema?: number; createdAt?: string } | undefined;
       // Schema 1 → 2 is additive (optional fields), no data rewrite needed.

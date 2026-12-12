@@ -11,8 +11,8 @@ import { useUi } from '../calendar/ui-store';
 
 export type Section = 'upcoming' | 'calendar' | 'tasks';
 
-export const SECTION_ROUTES: Record<Section, '/' | '/calendar' | '/tasks'> = {
-  upcoming: '/',
+export const SECTION_ROUTES: Record<Section, '/upcoming' | '/calendar' | '/tasks'> = {
+  upcoming: '/upcoming',
   calendar: '/calendar',
   tasks: '/tasks',
 };

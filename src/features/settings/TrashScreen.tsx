@@ -43,7 +43,7 @@ export function TrashScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
       <View style={[styles.header, { borderBottomColor: t.border }]}>
-        <IconButton icon={ArrowLeft} title={T('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <IconButton icon={ArrowLeft} title={T('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/calendar'))} />
         <Txt size="xl" weight="semibold" style={{ flex: 1 }}>
           {T('trash')}
         </Txt>
