@@ -2,7 +2,7 @@
  * Upcoming jobs: the next 3–5 jobs (events and tasks with a date) counted from the day being viewed
  * in the calendar. Each job is a button: click opens its details, hover shows ✕ (delete, with confirm).
  */
-import { Check, Clock, MapPin, Plus, X } from 'lucide-react-native';
+import { Clock, MapPin, Plus, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -16,7 +16,7 @@ import { formatLongDate, lunarCellLabel, useLocale, weekdayShort } from '@/i18n'
 import { Button, Segmented, Txt } from '@/ui/primitives';
 import { radius, space, useTheme, withAlpha } from '@/ui/theme';
 
-import { type DisplayEvent, openInstance, requestDelete, toggleInstanceDone } from '../calendar/actions';
+import { type DisplayEvent, openInstance, requestDelete } from '../calendar/actions';
 import { eventTimeLabel, keyOf, newDraft, openCreate, useCalendarData, useDisplayEvents } from '../calendar/shared';
 import { useUi } from '../calendar/ui-store';
 import { QuickAdd } from '../quickadd/QuickAdd';
@@ -163,16 +163,6 @@ function JobCard({ job: e, cursor, today }: { job: DisplayEvent; cursor: DayKey;
 
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <View style={styles.titleRow}>
-          <Pressable
-            onPress={() => toggleInstanceDone(e)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: false }}
-            accessibilityLabel={vi ? 'Xong việc' : 'Mark done'}
-            hitSlop={8}
-            style={[styles.check, { borderColor: color }]}
-          >
-            {hover ? <Check size={11} color={color} strokeWidth={3} /> : null}
-          </Pressable>
           <Txt weight="semibold" numberOfLines={2} style={{ flex: 1 }}>
             {e.title}
           </Txt>
@@ -227,7 +217,6 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', gap: 14, padding: 12, borderWidth: 1, borderRadius: radius.lg, alignItems: 'flex-start' },
   date: { width: 56, borderRadius: radius.md, alignItems: 'center', paddingVertical: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  check: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   x: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

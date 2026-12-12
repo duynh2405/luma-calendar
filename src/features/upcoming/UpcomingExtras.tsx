@@ -1,8 +1,8 @@
 /**
  * Top of the Upcoming screen: the next real appointment with the time left, then overdue tasks
- * with one-tap "move to tomorrow" / "done". Both always count from the real today (not the viewed day).
+ * with one-tap "move to tomorrow" (no ticking off here). Both always count from the real today (not the viewed day).
  */
-import { CalendarClock, Check, MapPin } from 'lucide-react-native';
+import { CalendarClock, MapPin } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { radius, useTheme, withAlpha } from '@/ui/theme';
 
 import { openInstance } from '../calendar/actions';
 import { eventTimeLabel, useCalendarData, useDisplayEvents } from '../calendar/shared';
+import { useUi } from '../calendar/ui-store';
 
 export function UpcomingExtras({ today, nowMs }: { today: DayKey; nowMs: number }) {
   return (
@@ -78,25 +79,17 @@ function Overdue({ today }: { today: DayKey }) {
       </Txt>
       {shown.map((task) => (
         <View key={task.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <View style={{ flex: 1, minWidth: 140 }}>
+          <Pressable onPress={() => useUi.getState().openTask(task.id)} accessibilityRole="button" style={{ flex: 1, minWidth: 140, minHeight: 44 }}>
             <Txt numberOfLines={2}>{task.title}</Txt>
             <Txt size="xs" color="textMuted">
               {vi ? 'Hạn' : 'Due'} {formatShortDate(vi ? 'vi' : 'en', task.dueDay as DayKey)}
             </Txt>
-          </View>
+          </Pressable>
           <Button
             size="sm"
             label={vi ? 'Dời sang mai' : 'Move to tomorrow'}
             onPress={() => useData.getState().updateTask(task.id, { dueDay: addDays(today, 1) })}
           />
-          <Pressable
-            onPress={() => useData.getState().toggleTaskDone(task.id)}
-            accessibilityRole="button"
-            accessibilityLabel={vi ? `Xong: ${task.title}` : `Done: ${task.title}`}
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, borderWidth: 1.5, borderColor: t.accent }}
-          >
-            <Check size={18} color={t.accent} strokeWidth={2.5} />
-          </Pressable>
         </View>
       ))}
       {overdue.length > shown.length ? (
