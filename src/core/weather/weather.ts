@@ -10,6 +10,8 @@ export interface City {
   en: string;
   lat: number;
   lon: number;
+  /** Region / country, for places found by search. */
+  sub?: string;
 }
 
 /** Fixed list of places (no GPS, no permission): only these coordinates ever leave the device. */
@@ -27,6 +29,26 @@ export const CITIES: readonly City[] = [
   { id: 'cantho', vi: 'Cần Thơ', en: 'Can Tho', lat: 10.03, lon: 105.78 },
 ];
 export const DEFAULT_CITY_ID = 'dongtrieu';
+
+export function geocodeUrl(name: string, lang: 'vi' | 'en'): string {
+  const q = new URLSearchParams({ name: name.trim().slice(0, 80), count: '8', language: lang, format: 'json' });
+  return `https://geocoding-api.open-meteo.com/v1/search?${q.toString()}`;
+}
+
+/** Reads a geocoding answer into cities. Entries without a usable name or coordinates are dropped. */
+export function parseGeocode(json: unknown): City[] {
+  const list = (json as { results?: unknown[] } | null)?.results;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((r): City[] => {
+    const x = r as Record<string, unknown>;
+    if (typeof x.name !== 'string' || typeof x.latitude !== 'number' || typeof x.longitude !== 'number') return [];
+    if (Math.abs(x.latitude) > 90 || Math.abs(x.longitude) > 180) return [];
+    const sub = [x.admin1, x.country].filter((v): v is string => typeof v === 'string' && v !== x.name).join(', ');
+    const lat = Math.round(x.latitude * 100) / 100;
+    const lon = Math.round(x.longitude * 100) / 100;
+    return [{ id: `geo:${lat},${lon}`, vi: x.name, en: x.name, lat, lon, sub: sub || undefined }];
+  });
+}
 
 export type Condition = 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm';
 

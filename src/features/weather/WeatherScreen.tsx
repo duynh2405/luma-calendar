@@ -4,21 +4,21 @@
  */
 import {
   Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Droplets, type LucideIcon,
-  RefreshCw, Sun, Sunrise, Sunset, Umbrella, Wind,
+  RefreshCw, Search, Sun, Sunrise, Sunset, Umbrella, Wind,
 } from 'lucide-react-native';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { parseDayKey, type DayKey } from '@/core/time/days';
 import { instantToWall, todayKey } from '@/core/time/zone';
 import {
-  CITIES, type Condition, pickWindow, rainLevel, type RainLevel, uvLevel, windLevel, type WeatherDay,
+  CITIES, type City, type Condition, pickWindow, rainLevel, type RainLevel, uvLevel, windLevel, type WeatherDay,
 } from '@/core/weather/weather';
 import { useData } from '@/data/store';
 import { useWeather } from '@/data/weather';
 import { type T, useLocale, useT, weekdayShort } from '@/i18n';
 import type { StringKey } from '@/i18n/strings';
-import { Button, Txt } from '@/ui/primitives';
+import { Button, Field, Txt } from '@/ui/primitives';
 import { radius, space, useTheme, withAlpha } from '@/ui/theme';
 
 import { AppShell } from '../shell/AppShell';
@@ -56,7 +56,24 @@ function WeatherContent() {
   const T = useT();
   const locale = useLocale();
   const tz = useData((s) => s.settings.timeZone);
-  const { cityId, forecast, loading, error, setCity, refresh, hydrate } = useWeather();
+  const { cityId, customs, forecast, loading, error, setCity, pickFound, search, refresh, hydrate } = useWeather();
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<City[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const doSearch = async () => {
+    if (query.trim().length < 2 || searching) return;
+    setSearching(true);
+    setSearchFailed(false);
+    try {
+      setFound(await search(query, locale === 'vi' ? 'vi' : 'en'));
+    } catch {
+      setFound(null);
+      setSearchFailed(true);
+    } finally {
+      setSearching(false);
+    }
+  };
   const today = todayKey(tz);
 
   useEffect(() => {
@@ -78,7 +95,7 @@ function WeatherContent() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={T('wxCity')}>
-        {CITIES.map((c) => {
+        {[...customs, ...CITIES].map((c) => {
           const on = c.id === cityId;
           return (
             <Pressable
@@ -93,6 +110,37 @@ function WeatherContent() {
           );
         })}
       </ScrollView>
+
+      <View style={styles.searchRow}>
+        <View style={{ flex: 1 }}>
+          <Field
+            placeholder={T('wxSearch')}
+            value={query}
+            onChangeText={(v) => { setQuery(v); setSearchFailed(false); }}
+            onSubmitEditing={() => void doSearch()}
+            returnKeyType="search"
+            maxLength={80}
+          />
+        </View>
+        <Button icon={Search} label={T('wxSearchGo')} disabled={searching || query.trim().length < 2} onPress={() => void doSearch()} />
+      </View>
+      {searchFailed ? <Txt size="sm" color="danger">{T('wxSearchFail')}</Txt> : null}
+      {found && found.length === 0 ? <Txt size="sm" color="textMuted">{T('wxNoResult')}</Txt> : null}
+      {found && found.length > 0 ? (
+        <View style={[styles.results, { borderColor: t.border, backgroundColor: t.surface }]}>
+          {found.map((c) => (
+            <Pressable
+              key={c.id}
+              accessibilityRole="button"
+              onPress={() => { pickFound(c); setFound(null); setQuery(''); }}
+              style={({ pressed }) => [styles.result, { borderBottomColor: t.border }, pressed && { backgroundColor: t.accentSoft }]}
+            >
+              <Txt weight="medium">{c.vi}</Txt>
+              {c.sub ? <Txt size="sm" color="textMuted">{c.sub}</Txt> : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       {error && forecast ? <Notice text={T('wxOffline')} /> : null}
 
@@ -235,6 +283,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chips: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  results: { borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' },
+  result: { paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.lg, padding: space.xl, alignItems: 'center' },
   notice: { borderWidth: 1, borderRadius: radius.md, padding: 10 },
   today: { borderWidth: 1, borderRadius: radius.lg, padding: space.lg, gap: space.md },

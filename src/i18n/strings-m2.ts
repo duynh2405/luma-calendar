@@ -200,7 +200,12 @@ export const VI_M2 = {
   wxOffline: 'Không tải được dự báo mới. Đang hiện dữ liệu đã lưu.',
   wxNoData: 'Chưa có dữ liệu. Cần kết nối mạng để xem dự báo.',
   wxLoading: 'Đang tải dự báo…',
-  wxSource: 'Nguồn: Open-Meteo. Chỉ gửi tọa độ thành phố đã chọn, không gửi dữ liệu lịch của bạn.',
+  wxSource: 'Nguồn: Open-Meteo. Chỉ gửi tên thành phố bạn tìm và tọa độ thành phố đã chọn, không gửi dữ liệu lịch của bạn.',
+  wxSearch: 'Tìm thành phố khác…',
+  wxSearchGo: 'Tìm',
+  wxNoResult: 'Không tìm thấy nơi nào.',
+  wxSearchFail: 'Không tìm được. Kiểm tra kết nối mạng.',
+};
 
 export const EN_M2: Record<keyof typeof VI_M2, string> = {
   navCalendar: 'Calendar',
@@ -396,4 +401,9 @@ export const EN_M2: Record<keyof typeof VI_M2, string> = {
   wxOffline: 'Could not load a new forecast. Showing saved data.',
   wxNoData: 'No data yet. A network connection is needed.',
   wxLoading: 'Loading forecast…',
-  wxSource: 'Source: Open-Meteo. Only the chosen city\'s coordinates are sent, never your calendar data.',
+  wxSource: 'Source: Open-Meteo. Only the city name you search for and the chosen city\'s coordinates are sent, never your calendar data.',
+  wxSearch: 'Search another city…',
+  wxSearchGo: 'Search',
+  wxNoResult: 'No places found.',
+  wxSearchFail: 'Search failed. Check your connection.',
+};

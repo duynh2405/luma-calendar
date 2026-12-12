@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CITIES, conditionOf, forecastUrl, parseForecast, pickWindow, rainLevel, uvLevel, windLevel, type WeatherDay } from './weather';
+import { CITIES, conditionOf, forecastUrl, geocodeUrl, parseGeocode, parseForecast, pickWindow, rainLevel, uvLevel, windLevel, type WeatherDay } from './weather';
 
 const sample = {
   current: { temperature_2m: 24.5, apparent_temperature: 27, relative_humidity_2m: 80, wind_speed_10m: 12, weather_code: 61 },
@@ -62,5 +62,23 @@ describe('weather', () => {
   it('grades wind and UV', () => {
     expect([5, 25, 45].map(windLevel)).toEqual(['calm', 'breezy', 'strong']);
     expect([1, 4, 7, 9].map(uvLevel)).toEqual(['low', 'moderate', 'high', 'veryHigh']);
+  });
+  it('searches places by name and reads the answer', () => {
+    const url = geocodeUrl('  Đà Lạt ', 'vi');
+    expect(url).toContain('geocoding-api.open-meteo.com');
+    expect(decodeURIComponent(url.replace(/\+/g, '%20'))).toContain('name=Đà Lạt');
+    const out = parseGeocode({
+      results: [
+        { name: 'Paris', latitude: 48.8566, longitude: 2.3522, admin1: 'Île-de-France', country: 'France' },
+        { name: 'Bad', latitude: 'x', longitude: 1 },
+        { name: 'Far', latitude: 120, longitude: 1 },
+        { name: 'Singapore', latitude: 1.2897, longitude: 103.85, admin1: 'Singapore', country: 'Singapore' },
+      ],
+    });
+    expect(out.map((c) => c.vi)).toEqual(['Paris', 'Singapore']);
+    expect(out[0]).toMatchObject({ id: 'geo:48.86,2.35', lat: 48.86, lon: 2.35, sub: 'Île-de-France, France' });
+    expect(out[1].sub).toBeUndefined(); // region and country repeat the name
+    expect(parseGeocode({})).toEqual([]);
+    expect(parseGeocode(null)).toEqual([]);
   });
 });
