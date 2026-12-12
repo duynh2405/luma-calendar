@@ -112,6 +112,14 @@ export function parseQuickAdd(input: string, opts: QuickAddOptions): QuickAddRes
   });
 
   // --- lunar date: "15 âm", "ngày 15/8 âm (lịch)" -----------------------------------
+  // Also the spoken forms "16 tháng 11 âm (lịch)", "rằm tháng 7 âm" and "mùng 5 tháng 3 âm".
+  scan(re(`${W}(?:ngay )?(?:(ram)|(?:mung )?(\\d{1,2}))(?:/| thang )(\\d{1,2}) (?:am|al)(?: lich)?${E}`), (m) => {
+    const d = m[1] ? 15 : Number(m[2]);
+    const mo = Number(m[3]);
+    if (d < 1 || d > 30 || mo < 1 || mo > 12) return null;
+    lunar = { d, m: mo };
+    return 'date';
+  });
   scan(re(`${W}(?:ngay )?(\\d{1,2})(?:/(\\d{1,2}))? (?:am|al)(?: lich)?${E}`), (m) => {
     const d = Number(m[1]);
     const mo = m[2] ? Number(m[2]) : null;

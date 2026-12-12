@@ -132,6 +132,17 @@ describe('recurrence, calendar, priority', () => {
     expect(lunarOfDayKey(r.day!)).toMatchObject({ day: 10, month: 3 });
     expect(r.title).toBe('Giỗ ông nội');
   });
+  it('spoken lunar form "16 tháng 11 âm"', () => {
+    const r = p('giỗ ông nội ngày 16 tháng 11 âm hằng năm');
+    expect(r.recurrence).toMatchObject({ freq: 'lunarYearly' });
+    expect(lunarOfDayKey(r.day!)).toMatchObject({ day: 16, month: 11 });
+    expect(r.title).toBe('Giỗ ông nội');
+  });
+  it('"rằm tháng 7 âm" is the 15th of lunar month 7', () => {
+    const r = p('cúng rằm tháng 7 âm');
+    expect(lunarOfDayKey(r.day!)).toMatchObject({ day: 15, month: 7 });
+    expect(r.title).toBe('Cúng');
+  });
   it('daily without a date starts today', () => {
     expect(p('tập thể dục hằng ngày 6h sáng')).toMatchObject({ day: today, startMin: 360, recurrence: { freq: 'daily' } });
   });

@@ -20,6 +20,7 @@ import { type DisplayEvent, openInstance, requestDelete, toggleInstanceDone } fr
 import { eventTimeLabel, keyOf, newDraft, openCreate, useCalendarData, useDisplayEvents } from '../calendar/shared';
 import { useUi } from '../calendar/ui-store';
 import { QuickAdd } from '../quickadd/QuickAdd';
+import { UpcomingExtras } from './UpcomingExtras';
 import { AppShell } from '../shell/AppShell';
 
 export function UpcomingScreen() {
@@ -85,6 +86,8 @@ function UpcomingContent() {
         <Segmented
           size="sm"
           value={count}
+      <UpcomingExtras today={today} nowMs={nowMs} />
+
           onChange={setCount}
           options={[
             { value: 3, label: vi ? '3 việc' : '3 jobs' },
