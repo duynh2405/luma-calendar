@@ -11,6 +11,7 @@ import { nowIso, uuidv7 } from '@/core/model/id';
 import type { Calendar, CalendarEvent, ID, Settings, Task } from '@/core/model/types';
 import { validateCalendar, validateEvent, validateTask } from '@/core/model/validate';
 import { deleteOccurrence, editOccurrence, type EditScope, type EventContent } from '@/core/recurrence/edit';
+import { planCalendarDedupe } from '@/core/model/calendars';
 import { completeTask, reopenTask } from '@/core/tasks/tasks';
 import { DEFAULT_TIME_ZONE, todayKey } from '@/core/time/zone';
 
@@ -123,6 +124,8 @@ interface DataState {
 
   undo(): string | null;
   /** Apply records received from sync: no undo entry, `updatedAt` untouched. */
+  /** Merge identical auto-created calendars (one per device before the first sync) into the oldest. */
+  dedupeCalendars(): void;
   applyRemote(changes: { calendars?: Calendar[]; events?: CalendarEvent[]; tasks?: Task[]; settings?: Record<string, unknown> }): void;
   exportBackup(): BackupFile;
   importBackup(text: string): MergeResult['stats'];
@@ -280,6 +283,7 @@ export const useData = create<DataState>((set, get) => {
       const id = uuidv7();
       const now = nowIso();
       const maxOrder = Math.max(-1, ...Object.values(get().calendars).map((c) => c.sortOrder));
+      get().dedupeCalendars();
       const cal: Calendar = {
         id,
         name: input.name.trim(),
@@ -616,6 +620,12 @@ export const useData = create<DataState>((set, get) => {
         next.tasks[t.id] = t;
         puts.push([KEY.task(t.id), t]);
       }
+    dedupeCalendars() {
+      const s = get();
+      const plan = planCalendarDedupe(Object.values(s.calendars), Object.values(s.events), Object.values(s.tasks), nowIso());
+      if (plan) commit(null, plan);
+    },
+
       let settings = s.settings;
       if (changes.settings) {
         const patch: Record<string, unknown> = { updatedAt: changes.settings.updatedAt };
@@ -642,6 +652,7 @@ export const useData = create<DataState>((set, get) => {
       }
       return result.stats;
     },
+      get().dedupeCalendars();
   };
 });
 

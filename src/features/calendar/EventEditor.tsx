@@ -3,6 +3,8 @@ import { Check, CheckSquare, Copy, MapPin, Repeat, Trash2, TriangleAlert, X } fr
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { useKeyboardInset } from '@/ui/keyboard';
+
 import { dayInfo } from '@/core/lunar/dayinfo';
 import { findConflicts } from '@/core/layout/layout';
 import { addWallMinutes, draftFromEvent, type EventDraft, eventFieldsFromDraft } from '@/core/model/draft';
@@ -146,9 +148,16 @@ function EventEditorForm({ editor }: { editor: NonNullable<EditorState> }) {
   const errorText = (e: ValidationError) => T(`err.${e}` as StringKey);
   const titleError = errors.find((e) => e.startsWith('title'));
   const timeError = errors.find((e) => e === 'end-before-start' || e === 'invalid-date');
+  const keyboard = useKeyboardInset();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const lowFocus = useRef(false);
+  // Location / notes sit at the bottom: when the keyboard opens for them, scroll them above it.
+  useEffect(() => {
+    if (keyboard > 0 && lowFocus.current) scrollRef.current?.scrollToEnd({ animated: true });
+  }, [keyboard]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingBottom: keyboard }}>
       <View style={[styles.header, { borderBottomColor: t.border }]}>
         <Txt size="lg" weight="semibold" style={{ flex: 1 }}>
           {editor.mode === 'create' ? T('newEvent') : T('editEvent')}
@@ -170,7 +179,7 @@ function EventEditorForm({ editor }: { editor: NonNullable<EditorState> }) {
         <IconButton icon={X} title={T('close')} onPress={close} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
         <Field
           ref={titleRef}
           large
@@ -314,11 +323,13 @@ function EventEditorForm({ editor }: { editor: NonNullable<EditorState> }) {
         <View style={styles.iconField}>
           <MapPin size={16} color={t.textMuted} strokeWidth={1.75} style={{ marginTop: 10 }} />
           <View style={{ flex: 1 }}>
-            <Field placeholder={T('location')} value={draft.location} onChangeText={(location) => update({ location })} maxLength={300} />
+            <Field placeholder={T('location')} onFocus={() => { lowFocus.current = true; }} onBlur={() => { lowFocus.current = false; }} value={draft.location} onChangeText={(location) => update({ location })} maxLength={300} />
           </View>
         </View>
         <Field
           placeholder={T('description')}
+          onFocus={() => { lowFocus.current = true; }}
+          onBlur={() => { lowFocus.current = false; }}
           value={draft.description}
           onChangeText={(description) => update({ description })}
           multiline

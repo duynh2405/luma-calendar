@@ -1,7 +1,9 @@
 /** Task details: edits save immediately (each change is undoable). */
 import { CalendarPlus, Check, Plus, Trash2, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { useKeyboardInset } from '@/ui/keyboard';
 
 import { uuidv7 } from '@/core/model/id';
 import type { Priority, Task, TaskStatus } from '@/core/model/types';
@@ -62,13 +64,20 @@ function TaskForm({ task }: { task: Task }) {
   const progress = taskProgress(task, subtasks);
   const done = task.status === 'done';
 
+  const keyboard = useKeyboardInset();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const notesFocus = useRef(false);
+  useEffect(() => {
+    if (keyboard > 0 && notesFocus.current) scrollRef.current?.scrollToEnd({ animated: true });
+  }, [keyboard]);
+
   const commitTitle = () => {
     if (title.trim() && title !== task.title) update({ title });
     else setTitle(task.title);
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingBottom: keyboard }}>
       <View style={[styles.header, { borderBottomColor: t.border }]}>
         <Pressable
           accessibilityRole="checkbox"
@@ -94,7 +103,7 @@ function TaskForm({ task }: { task: Task }) {
         <IconButton icon={X} title={T('close')} onPress={close} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
         <Field large value={title} onChangeText={setTitle} onBlur={commitTitle} onSubmitEditing={commitTitle} placeholder={T('taskTitlePlaceholder')} maxLength={200} />
 
         <Section label={T('category')}>
@@ -289,7 +298,7 @@ function TaskForm({ task }: { task: Task }) {
         ) : null}
 
         <Section label={T('notes')}>
-          <Field multiline value={notes} onChangeText={setNotes} onBlur={() => notes !== task.notes && update({ notes })} maxLength={10000} />
+          <Field multiline value={notes} onChangeText={setNotes} onFocus={() => { notesFocus.current = true; }} onBlur={() => { notesFocus.current = false; if (notes !== task.notes) update({ notes }); }} maxLength={10000} />
         </Section>
 
         {task.completions?.length ? (
