@@ -1,6 +1,6 @@
 /** Navigation helpers shared by the sidebar, bottom tabs and shortcuts. */
 import { router } from 'expo-router';
-import { CalendarDays, Clock, type LucideIcon, Settings } from 'lucide-react-native';
+import { CalendarDays, Clock, CloudSun, type LucideIcon, Settings } from 'lucide-react-native';
 
 import { nowWall } from '@/core/time/zone';
 import { useData } from '@/data/store';
@@ -9,18 +9,20 @@ import type { T } from '@/i18n';
 import { newDraft, openCreate } from '../calendar/shared';
 import { useUi } from '../calendar/ui-store';
 
-export type Section = 'upcoming' | 'calendar' | 'tasks';
+export type Section = 'upcoming' | 'calendar' | 'tasks' | 'weather';
 
-export const SECTION_ROUTES: Record<Section, '/upcoming' | '/calendar' | '/tasks'> = {
+export const SECTION_ROUTES: Record<Section, '/upcoming' | '/calendar' | '/tasks' | '/weather'> = {
   upcoming: '/upcoming',
   calendar: '/calendar',
   tasks: '/tasks',
+  weather: '/weather',
 };
 
 export function navItems(T: T): { key: Section | 'settings'; label: string; icon: LucideIcon }[] {
   return [
     { key: 'upcoming', label: T('navUpcoming'), icon: Clock },
     { key: 'calendar', label: T('navCalendar'), icon: CalendarDays },
+    { key: 'weather', label: T('navWeather'), icon: CloudSun },
     // The Tasks tab was removed from navigation (owner, 12/12/2026). The /tasks route and task data stay:
     // tasks still show in Upcoming and the calendar, and quick-add still creates them.
     { key: 'settings', label: T('settings'), icon: Settings },

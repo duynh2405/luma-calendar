@@ -12,6 +12,7 @@ Các chỗ cần Sếp quyết định đánh dấu **[SẾP QUYẾT]**.
 | Lịch sử các lần sửa | — | Khi đồng bộ: Supabase bảng `record_versions` (người dùng chỉ đọc được của chính mình) | Khôi phục khi sửa nhầm |
 | Email hoặc tài khoản Google (tên đăng nhập, mã người dùng) | Supabase Auth | Khi bạn đăng nhập | Xác định tài khoản |
 | Địa chỉ link lịch ICS bạn đăng ký | Trên máy | Tải trực tiếp từ nhà cung cấp. Nếu thất bại, chỉ chuyển URL qua Supabase `ics-proxy` khi phiên đăng nhập khớp hồ sơ hiện tại | Hiển thị lịch đăng ký |
+| Tọa độ thành phố bạn chọn cho tab Thời tiết (danh sách có sẵn, không GPS) | Trên máy (thành phố + dự báo gần nhất) | Gửi tới Open-Meteo (dịch vụ miễn phí, không khóa, không tài khoản); không gửi dữ liệu lịch hay danh tính | Hiển thị dự báo 5 ngày |
 | Bản sao lưu nội bộ (giữ tối đa 7 bản sau khi dọn) | Trên máy | Không | Khôi phục |
 | Thông báo nhắc | Hệ điều hành Android (cục bộ) | Không gửi ra ngoài | Nhắc việc |
 

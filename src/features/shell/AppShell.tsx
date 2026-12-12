@@ -92,7 +92,7 @@ export function AppShell({ active, children, onCreate }: { active: Section; chil
       {!isTablet ? (
         <>
           {/* The phone month view has its own "Thêm việc" button for the selected day, so no floating one there. */}
-          {active === 'calendar' && view === 'month' ? null : (
+          {(active === 'calendar' && view === 'month') || active === 'weather' ? null : (
             <Pressable
               style={[styles.fab, { backgroundColor: t.accent, shadowColor: t.shadow, bottom: 72 + insets.bottom }]}
               accessibilityRole="button"
