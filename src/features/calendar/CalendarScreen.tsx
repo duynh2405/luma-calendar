@@ -12,6 +12,7 @@ import { space, useTheme } from '@/ui/theme';
 
 import { AppShell, useLayout } from '../shell/AppShell';
 import { AgendaView } from './AgendaView';
+import { PhoneMonth } from './PhoneMonth';
 import { MonthView } from './MonthView';
 import { TimeGridView } from './TimeGridView';
 import { useUi } from './ui-store';
@@ -30,7 +31,6 @@ function CalendarContent() {
   const locale = useLocale();
   const { isTablet } = useLayout();
   const settings = useData((s) => s.settings);
-  const storageError = useData((s) => s.storageError);
   const view = useUi((s) => s.view);
   const cursor = useUi((s) => s.cursor)!;
   const ui = useUi.getState();
@@ -71,15 +71,8 @@ function CalendarContent() {
           <Segmented value={view} onChange={ui.setView} options={viewOptions} size="sm" />
         </View>
       ) : null}
-      {storageError ? (
-        <View style={[styles.banner, { backgroundColor: t.dangerSoft }]}>
-          <Txt size="sm" color="danger">
-            {T('storageError', { msg: storageError })}
-          </Txt>
-        </View>
-      ) : null}
       <View style={{ flex: 1 }}>
-        {view === 'month' ? <MonthView cursor={cursor} /> : view === 'agenda' ? <AgendaView cursor={cursor} /> : <TimeGridView days={days} />}
+        {view === 'month' ? (isTablet ? <MonthView cursor={cursor} /> : <PhoneMonth cursor={cursor} />) : view === 'agenda' ? <AgendaView cursor={cursor} /> : <TimeGridView days={days} />}
       </View>
     </View>
   );
@@ -95,5 +88,4 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   mobileViews: { paddingHorizontal: space.md, paddingVertical: 6, borderBottomWidth: 1, alignItems: 'flex-start' },
-  banner: { paddingHorizontal: space.md, paddingVertical: 6 },
 });

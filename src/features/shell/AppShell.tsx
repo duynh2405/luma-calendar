@@ -44,6 +44,7 @@ export function AppShell({ active, children, onCreate }: { active: Section; chil
   const editor = useUi((s) => s.editor);
   const taskPanel = useUi((s) => s.taskPanel);
   const drawerOpen = useUi((s) => s.drawerOpen);
+  const view = useUi((s) => s.view);
   const cursor = useUi((s) => s.cursor);
   const tz = useData((s) => s.settings.timeZone);
   const ui = useUi.getState();
@@ -90,14 +91,17 @@ export function AppShell({ active, children, onCreate }: { active: Section; chil
 
       {!isTablet ? (
         <>
-          <Pressable
-            style={[styles.fab, { backgroundColor: t.accent, shadowColor: t.shadow, bottom: 72 + insets.bottom }]}
-            accessibilityRole="button"
-            accessibilityLabel={T('create')}
-            onPress={create}
-          >
-            <Plus size={24} color={t.accentText} strokeWidth={2} />
-          </Pressable>
+          {/* The phone month view has its own "Thêm việc" button for the selected day, so no floating one there. */}
+          {active === 'calendar' && view === 'month' ? null : (
+            <Pressable
+              style={[styles.fab, { backgroundColor: t.accent, shadowColor: t.shadow, bottom: 72 + insets.bottom }]}
+              accessibilityRole="button"
+              accessibilityLabel={T('create')}
+              onPress={create}
+            >
+              <Plus size={24} color={t.accentText} strokeWidth={2} />
+            </Pressable>
+          )}
           <BottomTabs active={active} />
           <Modal visible={!!panel} animationType="slide" onRequestClose={() => (editor ? ui.closeEditor() : ui.openTask(null))}>
             <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.bg }}>{panel}</View>

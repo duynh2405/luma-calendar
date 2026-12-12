@@ -148,6 +148,8 @@ export const VI_M2 = {
   reminderChannel: 'Nhắc việc',
   snooze10: 'Hoãn 10 phút',
   snooze60: 'Hoãn 1 giờ',
+  addForDay: 'Thêm việc',
+  openFullDay: 'Mở cả ngày',
 };
 
 export const EN_M2: Record<keyof typeof VI_M2, string> = {
@@ -292,4 +294,6 @@ export const EN_M2: Record<keyof typeof VI_M2, string> = {
   reminderChannel: 'Reminders',
   snooze10: 'Snooze 10 min',
   snooze60: 'Snooze 1 hour',
+  addForDay: 'Add item',
+  openFullDay: 'Open full day',
 };

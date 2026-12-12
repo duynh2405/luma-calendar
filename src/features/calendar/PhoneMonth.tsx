@@ -1,0 +1,104 @@
+import { ChevronRight, Plus } from 'lucide-react-native';
+import { useMemo } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { eventDayRange } from '@/core/layout/layout';
+import { dayInfo } from '@/core/lunar/dayinfo';
+import { type DayKey, isWeekend, monthGridDays } from '@/core/time/days';
+import { todayKey } from '@/core/time/zone';
+import { eventColor } from '@/data/store';
+import { formatLongDate, lunarCellLabel, useLocale, useT, weekdayShort } from '@/i18n';
+import { Button, Txt } from '@/ui/primitives';
+import { useTheme } from '@/ui/theme';
+
+import { type DisplayEvent, openInstance } from './actions';
+import { eventTimeLabel, keyOf, newDraft, openCreate, useCalendarData, useDisplayEvents } from './shared';
+import { useUi } from './ui-store';
+
+export function PhoneMonth({ cursor }: { cursor: DayKey }) {
+  const theme = useTheme();
+  const locale = useLocale();
+  const T = useT();
+  const { settings, tz, calendars } = useCalendarData();
+  const today = todayKey(tz);
+  const days = useMemo(() => monthGridDays(cursor, settings.weekStart), [cursor, settings.weekStart]);
+  const events = useDisplayEvents(days[0], days[41]);
+  const start = days[0];
+  const byDay = useMemo(() => {
+    const map = new Map<DayKey, DisplayEvent[]>();
+    for (const item of events) {
+      const range = eventDayRange(item, tz);
+      for (const day of days) {
+        if (day < range.first || day > range.last) continue;
+        const list = map.get(day) ?? [];
+        list.push(item);
+        map.set(day, list);
+      }
+    }
+    return map;
+  }, [events, days, tz]);
+  const visible = settings.showWeekends ? days : days.filter(d => !isWeekend(d));
+  const cols = settings.showWeekends ? 7 : 5;
+  const selected = [...(byDay.get(cursor) ?? [])].sort((a,b) =>
+    Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start));
+  const info = dayInfo(cursor);
+  return (
+    <ScrollView key={start} contentContainerStyle={{ padding: 12, paddingBottom: 100 }}>
+      <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+        {visible.slice(0, cols).map(day => (
+          <Txt key={day} size="xs" color="textMuted" style={{ flex: 1, textAlign: 'center' }}>{weekdayShort(locale, day)}</Txt>
+        ))}
+      </View>
+      {Array.from({ length: 6 }, (_, row) => (
+        <View key={row} style={{ flexDirection: 'row' }}>
+          {visible.slice(row * cols, (row + 1) * cols).map(day => {
+            const active = day === cursor;
+            const details = dayInfo(day);
+            const list = byDay.get(day) ?? [];
+            const holiday = settings.showHolidays && details.holidays.length > 0;
+            return (
+              <Pressable key={day} accessibilityRole="button" accessibilityState={{ selected: active }}
+                accessibilityLabel={formatLongDate(locale, day) + ', ' + list.length + (locale === 'vi' ? ' mục' : ' items')}
+                onPress={() => useUi.getState().setCursor(day)}
+                style={({ pressed }) => ({ flex: 1, margin: 1, borderRadius: 14, minHeight: 52, alignItems: 'center',
+                  justifyContent: 'center', borderWidth: 1, borderColor: day === today ? theme.accent : 'transparent',
+                  backgroundColor: active ? theme.accent : pressed ? theme.accentSoft : 'transparent' })}>
+                <Txt weight="semibold" tabular style={{ color: active ? theme.accentText : day.slice(0,7) !== cursor.slice(0,7) ? theme.textMuted : holiday ? theme.holiday : theme.text }}>
+                  {Number(day.slice(-2))}
+                </Txt>
+                {settings.showLunar ? <Txt size="xs" style={{ color: active ? theme.accentText : details.isLunarMarker ? theme.holiday : theme.textMuted }}>
+                  {lunarCellLabel(details.lunar)}
+                </Txt> : null}
+                <View style={{ height: 5, flexDirection: 'row', gap: 2 }}>
+                  {list.slice(0,3).map(e => <View key={keyOf(e)} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: active ? theme.accentText : eventColor(e, calendars) }} />)}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+      <View style={{ marginTop: 12, borderTopWidth: 1, borderColor: theme.border, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${T('openFullDay')}: ${formatLongDate(locale, cursor)}`}
+          onPress={() => useUi.getState().setView('day')}
+          style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center' }}>
+          <Txt size="lg" weight="semibold" style={{ flex: 1 }}>{formatLongDate(locale, cursor)}</Txt>
+          <ChevronRight size={20} color={theme.accent} />
+        </Pressable>
+        <Button variant="primary" icon={Plus} label={T('addForDay')} onPress={() => openCreate(newDraft(cursor, 9 * 60, 9 * 60 + settings.defaultDurationMin, true))} />
+      </View>
+      {settings.showHolidays && info.holidays.length ? <Txt color="holiday">{info.holidays.map(h => h.name[locale]).join(' · ')}</Txt> : null}
+      {!selected.length ? <Txt color="textMuted">{T('noEvents')}</Txt> : null}
+      {selected.map(e => (
+        <Pressable key={keyOf(e)} accessibilityRole="button" onPress={() => openInstance(e)}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, minHeight: 54,
+            backgroundColor: pressed ? theme.accentSoft : theme.surface, borderRadius: 12, marginTop: 6 })}>
+          <View style={{ backgroundColor: eventColor(e, calendars), width: 4, borderRadius: 2, alignSelf: 'stretch' }} />
+          <View style={{ flex: 1 }}>
+            <Txt size="xs" color="textMuted">{e.task ? T('taskLabel') : e.allDay ? T('allDay') : eventTimeLabel(e, tz, settings.timeFormat)}</Txt>
+            <Txt weight="medium" style={{ textDecorationLine: (e.task ? e.task.status === 'done' : e.doneAt) ? 'line-through' : 'none' }}>{e.title}</Txt>
+          </View>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
