@@ -1,6 +1,6 @@
 import { ChevronRight, Plus } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { eventDayRange } from '@/core/layout/layout';
 import { dayInfo } from '@/core/lunar/dayinfo';
@@ -9,7 +9,7 @@ import { todayKey } from '@/core/time/zone';
 import { eventColor } from '@/data/store';
 import { formatLongDate, lunarCellLabel, useLocale, useT, weekdayShort } from '@/i18n';
 import { Button, Txt } from '@/ui/primitives';
-import { useTheme } from '@/ui/theme';
+import { useTheme, withAlpha } from '@/ui/theme';
 
 import { type DisplayEvent, openInstance } from './actions';
 import { eventTimeLabel, keyOf, newDraft, openCreate, useCalendarData, useDisplayEvents } from './shared';
@@ -55,20 +55,30 @@ export function PhoneMonth({ cursor }: { cursor: DayKey }) {
             const active = day === cursor;
             const details = dayInfo(day);
             const list = byDay.get(day) ?? [];
-            const holiday = settings.showHolidays && details.holidays.length > 0;
+            const holiday = settings.showHolidays ? details.holidays[0] : undefined;
+            const otherMonth = day.slice(0,7) !== cursor.slice(0,7);
             return (
               <Pressable key={day} accessibilityRole="button" accessibilityState={{ selected: active }}
-                accessibilityLabel={formatLongDate(locale, day) + ', ' + list.length + (locale === 'vi' ? ' mục' : ' items')}
+                accessibilityLabel={formatLongDate(locale, day) + (holiday ? ', ' + holiday.name[locale] : '') + ', ' + list.length + (locale === 'vi' ? ' mục' : ' items')}
                 onPress={() => useUi.getState().setCursor(day)}
-                style={({ pressed }) => ({ flex: 1, margin: 1, borderRadius: 14, minHeight: 52, alignItems: 'center',
+                style={({ pressed }) => ({ flex: 1, margin: 1, borderRadius: 14, minHeight: 70, alignItems: 'center',
                   justifyContent: 'center', borderWidth: 1, borderColor: day === today ? theme.accent : 'transparent',
-                  backgroundColor: active ? theme.accent : pressed ? theme.accentSoft : 'transparent' })}>
-                <Txt weight="semibold" tabular style={{ color: active ? theme.accentText : day.slice(0,7) !== cursor.slice(0,7) ? theme.textMuted : holiday ? theme.holiday : theme.text }}>
+                  backgroundColor: active ? theme.accent : pressed ? theme.accentSoft : holiday && !otherMonth ? withAlpha(theme.holiday, 0.11) : 'transparent' })}>
+                <Txt weight="semibold" tabular style={{ color: active ? theme.accentText : otherMonth ? theme.textMuted : holiday ? theme.holiday : theme.text }}>
                   {Number(day.slice(-2))}
                 </Txt>
                 {settings.showLunar ? <Txt size="xs" style={{ color: active ? theme.accentText : details.isLunarMarker ? theme.holiday : theme.textMuted }}>
                   {lunarCellLabel(details.lunar)}
                 </Txt> : null}
+                {holiday ? (
+                  // Icon on its own line so the short name keeps the full cell width.
+                  <View style={{ alignSelf: 'stretch', alignItems: 'center', opacity: otherMonth && !active ? 0.55 : 1 }}>
+                    <Text allowFontScaling={false} style={{ fontSize: 11, lineHeight: 14 }}>{holiday.icon}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: 9, lineHeight: 12, color: active ? theme.accentText : theme.holiday }}>
+                      {holiday.short[locale]}
+                    </Text>
+                  </View>
+                ) : null}
                 <View style={{ height: 5, flexDirection: 'row', gap: 2 }}>
                   {list.slice(0,3).map(e => <View key={keyOf(e)} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: active ? theme.accentText : eventColor(e, calendars) }} />)}
                 </View>

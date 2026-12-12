@@ -202,7 +202,7 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
                       </Pressable>
                       {compact ? null : holiday ? (
                         <Txt size="xs" color="holiday" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
-                          {holiday.name[locale]}
+                          {holiday.icon} {holiday.name[locale]}
                         </Txt>
                       ) : (
                         <View style={{ flex: 1 }} />
