@@ -150,6 +150,10 @@ export const VI_M2 = {
   snooze60: 'Hoãn 1 giờ',
   addForDay: 'Thêm việc',
   openFullDay: 'Mở cả ngày',
+  deleteAccount: 'Xóa tài khoản',
+  deleteAccountWarn: 'Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu đã đồng bộ trên máy chủ? Không thể hoàn tác. Bạn sẽ bị đăng xuất khỏi máy này.',
+  deleteAccountConfirm: 'Xóa vĩnh viễn',
+  deleteAccountFailed: 'Không xóa được tài khoản: {msg}',
 };
 
 export const EN_M2: Record<keyof typeof VI_M2, string> = {
@@ -294,6 +298,10 @@ export const EN_M2: Record<keyof typeof VI_M2, string> = {
   reminderChannel: 'Reminders',
   snooze10: 'Snooze 10 min',
   snooze60: 'Snooze 1 hour',
-  addForDay: 'Add item',
+  addForDay: 'Add task',
   openFullDay: 'Open full day',
+  deleteAccount: 'Delete account',
+  deleteAccountWarn: 'Permanently delete your account and all synced data on the server? This cannot be undone. You will be signed out on this device.',
+  deleteAccountConfirm: 'Delete permanently',
+  deleteAccountFailed: 'Could not delete the account: {msg}',
 };

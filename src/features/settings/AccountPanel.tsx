@@ -5,6 +5,8 @@ import { useData } from '@/data/store';
 import { useSync } from '@/sync/service';
 import { Button, Field, Txt } from '@/ui/primitives';
 
+import { DeleteAccount } from './DeleteAccount';
+
 /** Account + sync status. Sign-in is by one-time code sent to the email (no password to store). */
 export function AccountPanel() {
   const vi = useData((s) => s.settings.locale) === 'vi';
@@ -57,6 +59,7 @@ export function AccountPanel() {
           <Button size="sm" label={vi ? 'Đăng xuất' : 'Sign out'} onPress={() => void useSync.getState().signOut()} />
         </View>
       </View>
+        <DeleteAccount />
     );
   }
 
