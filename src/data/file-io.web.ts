@@ -1,4 +1,5 @@
 /** Web: save a text file via download, pick a text file via <input type=file>. */
+export const fileIoSupported = true;
 export async function saveTextFile(filename: string, text: string): Promise<void> {
   const blob = new Blob([text], { type: 'application/json' });
   const url = URL.createObjectURL(blob);

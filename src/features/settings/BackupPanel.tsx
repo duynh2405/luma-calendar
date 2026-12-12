@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { listBackups, readBackup, runAutoBackup } from '@/data/autobackup';
-import { saveTextFile } from '@/data/file-io';
+import { fileIoSupported, saveTextFile } from '@/data/file-io';
 import { useData } from '@/data/store';
 import { useLocale } from '@/i18n';
 import { Button, Txt } from '@/ui/primitives';
@@ -29,8 +29,12 @@ export function BackupPanel() {
     }
   }
   async function download(day: string) {
-    const text = await readBackup(day);
-    if (text) await saveTextFile(`luma-calendar-${day}.json`, text);
+    try {
+      const text = await readBackup(day);
+      if (text) await saveTextFile(`luma-calendar-${day}.json`, text);
+    } catch {
+      useUi.getState().showToast(vi ? 'Không tải được bản sao lưu' : 'Could not download the backup');
+    }
   }
 
   return (
@@ -51,7 +55,7 @@ export function BackupPanel() {
               {b.day} · {Math.max(1, Math.round(b.bytes / 1024))} KB
             </Txt>
             <Button size="sm" label={vi ? 'Khôi phục' : 'Restore'} onPress={() => restore(b.day)} />
-            <Button size="sm" label={vi ? 'Tải về' : 'Download'} onPress={() => download(b.day)} />
+            {fileIoSupported ? <Button size="sm" label={vi ? 'Tải về' : 'Download'} onPress={() => download(b.day)} /> : null}
           </View>
         ))
       )}

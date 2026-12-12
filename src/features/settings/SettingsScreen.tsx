@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Settings } from '@/core/model/types';
 import { deviceTimeZone } from '@/core/time/zone';
-import { pickTextFile, saveTextFile } from '@/data/file-io';
+import { fileIoSupported, pickTextFile, saveTextFile } from '@/data/file-io';
 import { useData } from '@/data/store';
 import { useT } from '@/i18n';
 import { TimeInput } from '@/ui/DateTimeInputs';
@@ -207,14 +207,24 @@ export function SettingsScreen() {
         </Section>
 
         <Section title={T('data')}>
-          <Txt size="sm" color="textMuted">
-            {T('dataNote')}
-          </Txt>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            <Button label={T('exportJson')} onPress={doExport} />
-            <Button label={T('importJson')} onPress={doImport} />
-            <Button label={s.locale === 'vi' ? 'Nhập lịch .ics (Google, Apple, Outlook…)' : 'Import .ics'} onPress={doImportIcs} />
-          </View>
+          {fileIoSupported ? (
+            <>
+              <Txt size="sm" color="textMuted">
+                {T('dataNote')}
+              </Txt>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <Button label={T('exportJson')} onPress={doExport} />
+                <Button label={T('importJson')} onPress={doImport} />
+                <Button label={s.locale === 'vi' ? 'Nhập lịch .ics (Google, Apple, Outlook…)' : 'Import .ics'} onPress={doImportIcs} />
+              </View>
+            </>
+          ) : (
+            <Txt size="sm" color="textMuted">
+              {s.locale === 'vi'
+                ? 'Xuất/nhập file JSON và .ics chưa có trên điện thoại (sẽ làm sau). Dùng bản web để xuất/nhập; đăng nhập tài khoản để đồng bộ dữ liệu; có thể khôi phục từ các bản sao lưu tự động bên dưới.'
+                : 'JSON and .ics file export/import are not available on mobile yet. Use the web app for files, sign in to sync, or restore from the automatic backups below.'}
+            </Txt>
+          )}
         </Section>
 
         <Section title={s.locale === 'vi' ? 'Thông báo nhắc việc' : 'Reminders'}>
