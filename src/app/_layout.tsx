@@ -13,6 +13,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { runAutoBackup } from '@/data/autobackup';
+import { AppInfo } from '@/features/appinfo/AppInfo';
 import { startFeedRefresh } from '@/data/icsfeeds';
 import { startReminders } from '@/notifications/start';
 import { useSync } from '@/sync/service';
@@ -53,6 +54,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />
+      <AppInfo />
     </SafeAreaProvider>
   );
 }
