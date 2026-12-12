@@ -6,7 +6,7 @@ import {
   Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Droplets, type LucideIcon,
   RefreshCw, Search, Sun, Sunrise, Sunset, Umbrella, Wind,
 } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { parseDayKey, type DayKey } from '@/core/time/days';
@@ -61,19 +61,42 @@ function WeatherContent() {
   const [found, setFound] = useState<City[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
-  const doSearch = async () => {
-    if (query.trim().length < 2 || searching) return;
+  // Search as you type: wait a moment after the last key, and ignore answers that arrive out of date.
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const seq = useRef(0);
+  const runSearch = async (q: string) => {
+    const id = ++seq.current;
     setSearching(true);
     setSearchFailed(false);
     try {
-      setFound(await search(query, locale === 'vi' ? 'vi' : 'en'));
+      const out = await search(q, locale === 'vi' ? 'vi' : 'en');
+      if (id === seq.current) setFound(out);
     } catch {
-      setFound(null);
-      setSearchFailed(true);
+      if (id === seq.current) {
+        setFound(null);
+        setSearchFailed(true);
+      }
     } finally {
-      setSearching(false);
+      if (id === seq.current) setSearching(false);
     }
   };
+  const onType = (v: string) => {
+    setQuery(v);
+    clearTimeout(timer.current);
+    if (v.trim().length < 2) {
+      seq.current++;
+      setFound(null);
+      setSearching(false);
+      setSearchFailed(false);
+      return;
+    }
+    timer.current = setTimeout(() => void runSearch(v), 350);
+  };
+  const doSearch = () => {
+    clearTimeout(timer.current);
+    if (query.trim().length >= 2) void runSearch(query);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
   const today = todayKey(tz);
 
   useEffect(() => {
@@ -116,13 +139,13 @@ function WeatherContent() {
           <Field
             placeholder={T('wxSearch')}
             value={query}
-            onChangeText={(v) => { setQuery(v); setSearchFailed(false); }}
-            onSubmitEditing={() => void doSearch()}
+            onChangeText={onType}
+            onSubmitEditing={doSearch}
             returnKeyType="search"
             maxLength={80}
           />
         </View>
-        <Button icon={Search} label={T('wxSearchGo')} disabled={searching || query.trim().length < 2} onPress={() => void doSearch()} />
+        <Button icon={Search} label={T('wxSearchGo')} disabled={searching || query.trim().length < 2} onPress={doSearch} />
       </View>
       {searchFailed ? <Txt size="sm" color="danger">{T('wxSearchFail')}</Txt> : null}
       {found && found.length === 0 ? <Txt size="sm" color="textMuted">{T('wxNoResult')}</Txt> : null}
@@ -132,7 +155,7 @@ function WeatherContent() {
             <Pressable
               key={c.id}
               accessibilityRole="button"
-              onPress={() => { pickFound(c); setFound(null); setQuery(''); }}
+              onPress={() => { pickFound(c); seq.current++; clearTimeout(timer.current); setFound(null); setQuery(''); }}
               style={({ pressed }) => [styles.result, { borderBottomColor: t.border }, pressed && { backgroundColor: t.accentSoft }]}
             >
               <Txt weight="medium">{c.vi}</Txt>
