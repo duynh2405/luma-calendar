@@ -67,6 +67,13 @@ export function AccountPanel() {
           ? 'Đăng nhập để đồng bộ giữa máy tính và điện thoại. Mã xác nhận gửi qua email, không cần mật khẩu.'
           : 'Sign in to sync between devices. A one-time code is sent by email; no password.'}
       </Txt>
+      <Button
+        variant="primary"
+        label={vi ? 'Đăng nhập bằng Google' : 'Sign in with Google'}
+        disabled={busy}
+        onPress={() => void run(() => useSync.getState().signInWithGoogle())}
+      />
+      <Txt size="sm" color="textMuted">{vi ? 'hoặc dùng mã gửi qua email:' : 'or use an email code:'}</Txt>
       <Field
         placeholder="email@example.com"
         value={email}

@@ -25,7 +25,9 @@ export const supabase = syncConfigured
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: false,
+        // PKCE: Google sign-in returns a one-time code (never tokens in the URL). On web the client reads it from the URL.
+        flowType: 'pkce',
+        detectSessionInUrl: Platform.OS === 'web',
         ...(Platform.OS === 'web' ? {} : { storage: nativeStorage() }),
       },
     })

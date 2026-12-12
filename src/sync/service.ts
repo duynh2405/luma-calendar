@@ -2,6 +2,9 @@
  * Sync service: account (email one-time code), automatic and manual sync, status for the UI.
  * Local data is always the source the UI reads; sync only reconciles it with the server in the background.
  */
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { emptyMeta, type Kind, type Rec, runSync, type Snapshot, type SyncMeta } from '@/core/sync/engine';
@@ -23,6 +26,8 @@ interface SyncState {
   start(): Promise<void>;
   sendCode(email: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
+  /** Web: redirects away and comes back signed in. Android/iOS: in-app browser, resolves when done. */
+  signInWithGoogle(): Promise<void>;
   signOut(): Promise<void>;
   syncNow(): Promise<void>;
 }
@@ -131,6 +136,27 @@ export const useSync = create<SyncState>((set, get) => {
       const { data, error } = await supabase!.auth.verifyOtp({ email, token: code, type: 'email' });
       if (error || !data.user) throw new Error(error?.message ?? 'verify-failed');
       await bind(data.user.id, data.user.email ?? email);
+    },
+
+    async signInWithGoogle() {
+      if (Platform.OS === 'web') {
+        const { error } = await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+        if (error) throw new Error(error.message);
+        return; // the page navigates to Google; start() picks the session up on return
+      }
+      const redirectTo = Linking.createURL('auth-callback');
+      const { data, error } = await supabase!.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo, skipBrowserRedirect: true },
+      });
+      if (error || !data.url) throw new Error(error?.message ?? 'google-failed');
+      const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (res.type !== 'success') return; // cancelled
+      const code = new URL(res.url).searchParams.get('code');
+      if (!code) throw new Error(new URL(res.url).searchParams.get('error_description') ?? 'google-failed');
+      const ex = await supabase!.auth.exchangeCodeForSession(code);
+      if (ex.error || !ex.data.user) throw new Error(ex.error?.message ?? 'google-failed');
+      await bind(ex.data.user.id, ex.data.user.email ?? null);
     },
 
     async signOut() {
