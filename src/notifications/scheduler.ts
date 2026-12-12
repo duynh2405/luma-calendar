@@ -3,6 +3,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import type { PlannedReminder } from '@/core/reminders/reminders';
+import { useData } from '@/data/store';
+import { translate } from '@/i18n';
 
 export type Permission = 'granted' | 'denied' | 'undetermined';
 const CHANNEL = 'reminders';
@@ -12,16 +14,21 @@ const SNOOZE_PREFIX = 'snooze:';
 const SNOOZES: Record<string, number> = { snooze10: 10, snooze60: 60 };
 let ready = false;
 
+/** Action-button labels follow the app language, so re-register whenever we schedule (cheap). */
+async function registerCategory() {
+  const loc = useData.getState().settings.locale;
+  await Notifications.setNotificationCategoryAsync(CATEGORY, [
+    { identifier: 'snooze10', buttonTitle: translate(loc, 'snooze10'), options: { opensAppToForeground: false } },
+    { identifier: 'snooze60', buttonTitle: translate(loc, 'snooze60'), options: { opensAppToForeground: false } },
+  ]);
+}
+
 async function setup() {
   if (ready) return;
   ready = true;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
   });
-  await Notifications.setNotificationCategoryAsync(CATEGORY, [
-    { identifier: 'snooze10', buttonTitle: 'Hoãn 10 phút', options: { opensAppToForeground: false } },
-    { identifier: 'snooze60', buttonTitle: 'Hoãn 1 giờ', options: { opensAppToForeground: false } },
-  ]);
   // Snooze = a one-off notification for later; it keeps the original content and survives replanning.
   Notifications.addNotificationResponseReceivedListener((r) => {
     const mins = SNOOZES[r.actionIdentifier];
@@ -35,7 +42,7 @@ async function setup() {
   });
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
-      name: 'Nhắc việc',
+      name: translate(useData.getState().settings.locale, 'reminderChannel'),
       // eslint-disable-next-line import/namespace -- re-exported enum (export * from the types file)
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
@@ -58,6 +65,7 @@ export async function requestReminderPermission(): Promise<Permission> {
 export async function applyReminders(list: PlannedReminder[], body: (p: PlannedReminder) => string): Promise<void> {
   await setup();
   if ((await reminderPermission()) !== 'granted') return;
+  await registerCategory();
   // Cancel our plan but keep pending snoozes.
   for (const n of await Notifications.getAllScheduledNotificationsAsync()) {
     if (!n.identifier.startsWith(SNOOZE_PREFIX)) await Notifications.cancelScheduledNotificationAsync(n.identifier);

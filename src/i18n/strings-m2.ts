@@ -137,6 +137,17 @@ export const VI_M2 = {
   'undo.task-purged': 'Đã xóa vĩnh viễn',
   'undo.task-moved': 'Đã dời hạn công việc',
   'undo.task-scheduled': 'Đã lên lịch làm',
+  // backups panel + reminder actions
+  backupIntro: 'Mỗi ngày app tự lưu một bản sao trên máy này (giữ 7 bản gần nhất). Khôi phục chỉ thêm/cập nhật bản ghi mới hơn, không ghi đè thay đổi mới.',
+  backupNone: 'Chưa có bản sao lưu nào.',
+  backupRestore: 'Khôi phục',
+  backupDownload: 'Tải về',
+  backupRestored: 'Đã khôi phục: thêm {added}, cập nhật {updated}',
+  backupRestoreFailed: 'Không khôi phục được',
+  backupDownloadFailed: 'Không tải được bản sao lưu',
+  reminderChannel: 'Nhắc việc',
+  snooze10: 'Hoãn 10 phút',
+  snooze60: 'Hoãn 1 giờ',
 };
 
 export const EN_M2: Record<keyof typeof VI_M2, string> = {
@@ -271,4 +282,14 @@ export const EN_M2: Record<keyof typeof VI_M2, string> = {
   'undo.task-purged': 'Permanently deleted',
   'undo.task-moved': 'Due date moved',
   'undo.task-scheduled': 'Time scheduled',
+  backupIntro: 'A copy is saved on this device each day (last 7 kept). Restoring only adds or updates newer records.',
+  backupNone: 'No backups yet.',
+  backupRestore: 'Restore',
+  backupDownload: 'Download',
+  backupRestored: 'Restored: {added} added, {updated} updated',
+  backupRestoreFailed: 'Restore failed',
+  backupDownloadFailed: 'Could not download the backup',
+  reminderChannel: 'Reminders',
+  snooze10: 'Snooze 10 min',
+  snooze60: 'Snooze 1 hour',
 };
