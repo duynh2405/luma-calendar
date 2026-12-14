@@ -36,7 +36,7 @@ Cách đọc bảng: **Có mã** = đã viết trong mã nguồn (nhiều phần
 | Giao diện điện thoại (M7) | có mã | có mã | không | web cỡ điện thoại trong Chrome giả lập. Android/iPhone thật: chưa |
 | Tối ưu khi nhiều dữ liệu (M9) | có mã | có mã | perf, scale | web: đo bằng Chrome headless. Điện thoại thật: chưa đo |
 
-**Kiểm tự động hiện tại (14/12):** 313 test Vitest, `npm run typecheck`, `npm run lint` đều qua. Expo Doctor và xuất gói Android/web chạy lần cuối trước khi có M9; chạy lại trước khi build APK.
+**Kiểm tự động hiện tại (14/12):** 313 test Vitest, `npm run typecheck`, `npm run lint` đều qua. Expo Doctor 20/20 (14/12). Bản web chính đã cập nhật 14/12, BUILD `6ac5451e3554`.
 
 ## Đã biết còn thiếu
 - Nhập tệp .ics vừa xuất vào chính máy đó sẽ tạo một lịch bản sao.

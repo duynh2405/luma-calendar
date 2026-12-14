@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng Luma Calendar
 
-Viết cho bản **0.5.0** (14/12/2026). Một số mục mới (dòng thời gian, chế độ xem đã lưu, Ctrl+K, widget, xuất .ics) chỉ có sau khi cài APK 0.5.0 hoặc khi bản web mới được đưa lên.
+Viết cho bản **0.5.0** (14/12/2026). Một số mục mới (dòng thời gian, chế độ xem đã lưu, Ctrl+K, widget, xuất .ics) cần bản web hiện tại hoặc APK 0.5.0.
 
 **Mục lục:** 1. Cài app · 2. Làm quen màn hình · 3. Sự kiện · 4. Lặp lại, lặp âm lịch · 5. Công việc · 6. Tạo nhanh bằng câu · 7. Tìm kiếm và Ctrl+K · 8. Dòng thời gian, chế độ xem đã lưu · 9. Nhắc việc · 10. Tài khoản và đồng bộ · 11. File .ics và đăng ký link lịch · 12. Widget Android · 13. Sao lưu, khôi phục · 14. Thùng rác, Hoàn tác · 15. Cài đặt khác
 

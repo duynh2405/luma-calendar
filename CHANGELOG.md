@@ -2,7 +2,7 @@
 
 ## [0.5.0] – chưa phát hành (cập nhật 14/12/2026) — M3, M4, M5, M7 (mobile), M8, M9
 
-Gộp mọi thay đổi từ sau 0.2.0. Chưa build APK; phần M5 trở đi chưa đưa lên bản web chính. Chưa thử trên Android và iPhone thật.
+Gộp mọi thay đổi từ sau 0.2.0. Đã đưa lên bản web chính ngày 14/12 (BUILD `6ac5451e3554`). Chưa thử trên Android và iPhone thật.
 
 ### Thêm
 - **Dòng thời gian (M5):** mỗi lịch một hàng, xem 2 tuần / 1 tháng / 3 tháng, công việc có tiến độ và mốc hạn; chuột kéo để dời hoặc đổi ngày kết thúc.
