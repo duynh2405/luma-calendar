@@ -13,7 +13,7 @@ Viết cho bản **0.5.0** (14/12/2026). Một số mục mới (dòng thời gi
 2. Bấm vào file vừa tải. Nếu máy hỏi, cho phép "cài từ nguồn không xác định" cho trình duyệt hoặc trình quản lý tệp đang dùng.
 3. Mở **Luma Calendar**, cho phép thông báo khi được hỏi.
 
-Khi có bản sửa nhỏ, app tự tải và hiện hộp **Có phiên bản mới**: chọn **Cập nhật ngay** hoặc **Để sau**. Bản thay đổi lớn thì phải cài APK mới. Số phiên bản nằm ở góc dưới bên phải.
+Khi có bản sửa nhỏ, app tự tải và hiện hộp **Có phiên bản mới**: chọn **Cập nhật ngay** hoặc **Để sau**. Bản thay đổi lớn thì phải cài APK mới. Số phiên bản (chữ nhỏ, mờ) nằm ở góc dưới: bên trái trên điện thoại, bên phải trên máy tính bảng.
 
 ### iPhone (cài từ trang web)
 1. Mở **Safari** (không dùng trình duyệt khác), vào https://luma-calendar.expo.app
