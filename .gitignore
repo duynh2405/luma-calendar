@@ -50,3 +50,6 @@ example
 
 # temporary browser profiles from local testing
 prof-*/
+
+# Supabase CLI scratch files
+supabase/.temp/
