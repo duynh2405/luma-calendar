@@ -79,3 +79,26 @@ Bỏ panel chi tiết cố định bên phải: chi tiết sự kiện/công vi�
 
 ## ADR-020 · Nhắc việc bằng thông báo cục bộ (27/11/2026)
 Lõi `planReminders` (thuần TS) tính danh sách thông báo; nền tảng chỉ việc đặt lịch (`expo-notifications` trên native, Notification API + timer trên web). Id thông báo ổn định theo (việc, lần lặp, mốc) nên đặt lại không bị trùng. Việc cả ngày/hạn không giờ tính 09:00. Web Push (nhắc khi đóng trình duyệt) cần máy chủ push, để sau. Build APK qua EAS (`eas.json`, profile preview) hoặc SDK cục bộ — cần chủ sản phẩm chọn.
+
+## ADR-021 · iPhone dùng PWA trước, đặt trên EAS Hosting (14/12/2026) — chủ sản phẩm duyệt
+Kéo phần "iOS bằng PWA" của M7 lên sớm; app iOS native (99 USD/năm) để sau. Chọn EAS Hosting (gói miễn phí) vì dùng sẵn tài khoản Expo, chạy ở gốc tên miền (manifest và service worker cần vậy) và không phụ thuộc nhánh GitHub.
+- `web.output` là `single` nên Expo **bỏ qua** `src/app/+html.tsx`; khung trang nằm ở `public/index.html`. Trước 14/12 bản xuất không hề có manifest hay service worker.
+- `scripts/finish-web.mjs` ghi danh sách tệp vào `dist/sw.js` để lần mở đầu đã đủ dùng offline. Máy chủ trả `index.html` (mã 200) cho tệp không tồn tại, nên service worker không lưu HTML thay cho script.
+- Thông báo web hiện qua service worker vì iOS không cho `new Notification()`.
+
+## ADR-022 · Web Push: app tính nhắc việc, máy chủ chỉ gửi đúng giờ (14/12/2026) — chủ sản phẩm duyệt
+- App (web và Android) tải tối đa 60 nhắc sắp tới của tài khoản lên `private.push_queue` sau khi đồng bộ xong. Máy chủ không phải hiểu lặp lại, âm lịch hay giờ yên lặng. Giới hạn: không mở Luma ở máy nào trong khoảng 30 ngày thì hết nhắc để gửi.
+- `pg_cron` mỗi phút gọi `private.push_tick()`; chỉ khi có nhắc đến giờ mới gọi Edge Function `push`. Nhắc lỗi được thử lại tối đa 5 lần; trễ quá 1 giờ thì bỏ.
+- Khóa VAPID và mã bí mật của bộ hẹn giờ do máy chủ tự sinh ở lần gọi đầu, nằm trong schema `private` (API không thấy). **Không xóa `private.push_config`**: đổi khóa thì mọi máy phải bật lại.
+- Chỉ nhận địa chỉ của Apple, Google, Mozilla, Microsoft (tránh bị lợi dụng để gọi địa chỉ khác).
+- Mã hóa viết bằng WebCrypto (`supabase/functions/push/webpush.ts`), có test theo ví dụ RFC 8291; không thêm thư viện.
+- Khi Web Push đang bật, web không tự hẹn giờ trong trang nữa để khỏi nhắc hai lần.
+
+## ADR-023 · Tóm tắt buổi sáng đi chung đường với nhắc việc (14/12/2026)
+`planDigest` (thuần TS) lập sẵn 7 ngày, mã `d:<ngày>`, rồi nhập chung danh sách với nhắc việc nên Android và Web Push không cần phần riêng. Khi bật, nhắc việc còn tối đa 53 chỗ trong tổng 60. Giờ do người dùng chọn nên giờ yên lặng không dời. Việc quá hạn lâu hơn 7 ngày vẫn được đếm nhưng không tự gây ra thông báo.
+
+## ADR-024 · Phạm vi đến hết các mốc (14/12/2026) — chủ sản phẩm chốt
+- **Bỏ M6** (quy trình sự kiện/media). Kéo thả cảm ứng native (ADR-007 dự kiến ở M6) vì vậy không làm; điện thoại chạm để mở và sửa.
+- **Chia sẻ lịch / giao việc để sau**: đụng bảo mật và dữ liệu trên Supabase.
+- **Build APK một lần ở cuối**, sau khi xong các mốc.
+- **Số phiên bản tăng theo mốc**, không giữ mãi 0.3.0; mã hiện là 0.5.0.

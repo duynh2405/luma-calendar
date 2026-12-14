@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luma · Bản thử lịch tháng</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eae7e0;color:#26231f;font:15px 'Be Vietnam Pro',system-ui}main{max-width:420px;background:#fdfcfa;margin:auto;min-height:100vh;padding:24px 14px}header,article,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header,footer{padding:0 6px}h1{font-size:23px;letter-spacing:-1px}h2{font-size:19px;margin:0}small,aside{color:#6b665d}aside{font-size:11px;letter-spacing:2px;font-weight:700}button{font:inherit;background:none;color:#4a5bb5;border:none;cursor:pointer;min-height:48px;border-radius:14px;padding:0 10px}section{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin:12px 0 20px}section button{color:inherit;padding:4px 0;font-weight:600;position:relative;height:56px}section small{padding:6px 0}section span{display:block;font-size:11px;font-weight:400;opacity:.82}button[aria-pressed=true],footer button{background:#4a5bb5;color:white}button[data-busy]::after{content:'';position:absolute;bottom:3px;height:4px;width:4px;border-radius:50%;background:currentColor;left:48%}article{justify-content:start;margin:10px 4px;padding:12px 4px;border-bottom:1px solid #ece8e0}b{border-left:3px solid #4a5bb5;padding-left:12px}time{font-size:14px;width:48px}p{color:#6b665d;margin:18px 6px}input{accent-color:#4a5bb5;width:22px;height:22px}label{display:flex;gap:12px;align-items:center;min-height:52px}label:has(:checked){text-decoration:line-through;color:#6b665d}dialog{border:0;border-radius:18px;width:min(92%,390px)}dialog::backdrop{background:#201e2044}form input{width:100%;height:48px;font:inherit;border:1px solid #bbb;border-radius:10px;padding:8px;margin:16px 0}
+</style>
+<main><header><div><aside>LUMA / LỊCH THÁNG</aside><h1>Tháng 12 · 2026</h1></div><button onclick="selectDay(12)">Hôm nay</button></header>
+<section id="grid"></section><footer><h2 id="heading"></h2><button onclick="editor.showModal()">＋ Thêm việc</button></footer>
+<div id="list" aria-live="polite"></div><p><small>Bản thử · Chọn ngày, thêm việc hoặc đánh dấu xong. Dữ liệu mẫu chỉ giữ đến khi tải lại trang.</small></p></main>
+<dialog id="editor"><form><h2 id="title"></h2><input required maxlength="90" placeholder="Tên công việc" aria-label="Tên công việc"><footer><button type="button" onclick="editor.close()">Hủy</button><button>Lưu việc</button></footer></form></dialog>
+<script>
+const $=id=>document.getElementById(id), items={11:[{time:'14:00',name:'Duyệt bản in'}],12:[{time:'09:30',name:'Họp nhóm thiết kế'},{name:'Gửi báo giá cho khách'}],15:[{name:'Đặt vé về quê'}],22:[{time:'18:00',name:'Ăn tối cùng gia đình'}]};
+let selected;
+function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function selectDay(d){
+ selected=d;
+ const grid=$('grid'),list=$('list');grid.replaceChildren();list.replaceChildren();
+ for(const s of ['T2','T3','T4','T5','T6','T7','CN']) add(grid,'small',s);
+ add(grid,'div','');
+ for(let i=1;i<=31;i++){
+ const btn=add(grid,'button',i);
+ add(btn,'span',new Intl.DateTimeFormat('vi-VN-u-ca-chinese',{day:'numeric',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(2026,11,i,12)));
+ btn.setAttribute('aria-pressed',i===d);if(items[i])btn.dataset.busy='';
+ btn.onclick=()=>{selectDay(i);$('grid').querySelector('[aria-pressed=true]').focus()}
+ }
+ $('heading').textContent=(d===12?'Hôm nay':'Ngày')+', '+d+'/12';
+ $('title').textContent='Việc ngày '+d+'/12';
+ if(!items[d])add(list,'p','Ngày này còn trống.');
+ for(const item of items[d]||[]){
+ if(item.time){const row=add(list,'article','');add(row,'time',item.time);add(row,'b',item.name)}
+ else{const label=add(list,'label',''),box=add(label,'input','');box.type='checkbox';box.checked=!!item.done;box.onchange=()=>item.done=box.checked;add(label,'span',item.name)}
+ }}
+ document.querySelector('form').onsubmit=e=>{e.preventDefault();const field=e.target.querySelector('input');if(!field.value.trim())return;(items[selected]??=[]).push({name:field.value.trim()});field.value='';$('editor').close();selectDay(selected)};
+ selectDay(12)
+</script></html>

@@ -1,8 +1,22 @@
 # Changelog
 
-## [Chưa phát hành] – phản hồi sau M2
+## [0.5.0] – chưa phát hành (cập nhật 14/12/2026) — M3, M4, M5, M7 (mobile), M8, M9
+
+Gộp mọi thay đổi từ sau 0.2.0. Chưa build APK; phần M5 trở đi chưa đưa lên bản web chính. Chưa thử trên Android và iPhone thật.
 
 ### Thêm
+- **Dòng thời gian (M5):** mỗi lịch một hàng, xem 2 tuần / 1 tháng / 3 tháng, công việc có tiến độ và mốc hạn; chuột kéo để dời hoặc đổi ngày kết thúc.
+- **Chế độ xem đã lưu (M5):** nhớ kiểu xem và các lịch đang bật.
+- **Bảng lệnh Ctrl+K (M5):** lệnh nằm cùng hộp tìm kiếm.
+- **Cảnh báo trùng giờ 30 ngày tới (M5)** ở màn Công việc sắp tới.
+- **Xuất .ics (M8)** các lịch đang bật; **nhập .ics trên Android** (chưa thử máy thật).
+- **Link mở app (M8):** `lumacalendar://` trên Android và tham số `?day=`, `?event=`, `?task=`, `?new=1` trên web.
+- **Widget Android (M8):** "Luma: Sắp tới", cỡ 4×2, tự làm mới 30 phút. Mã đã có, chưa build APK, chưa thử trên máy thật.
+- **Tài liệu (M9):** [hướng dẫn sử dụng](docs/HUONG-DAN-SU-DUNG.md), [số đo hiệu năng](docs/HIEU-NANG.md).
+- **Tóm tắt buổi sáng:** một thông báo gom lịch, việc trong ngày và số việc quá hạn; mặc định tắt, chọn giờ trong Cài đặt, đồng bộ giữa các máy. Ngày trống không gửi. Có test.
+- **Nhắc đúng giờ trên Android:** hướng dẫn tắt tối ưu pin theo hãng máy, nút mở đúng trang cài đặt và nút Gửi thử. Chưa thử trên máy thật.
+- **Nhắc khi đóng app (Web Push)** cho iPhone (iOS 16.4+, đã thêm vào MH chính) và trình duyệt máy tính, có nút Gửi thử. Cần đăng nhập. Đã áp lên máy chủ 14/12, chưa thử trên iPhone thật.
+- **Bản web cho iPhone:** https://luma-calendar.expo.app, cài từ Safari; icon iPhone, vùng an toàn, bàn phím không che nút Lưu, mở được khi mất mạng ngay sau lần đầu. Chưa thử trên iPhone thật.
 - **Nhắc quá hạn:** việc đã quá hạn (có bật nhắc) được nhắc lại lúc 9:00 mỗi sáng trong 7 ngày, theo giờ yên lặng. Có test.
 - **Hoãn nhắc (Android/iOS):** thông báo có nút "Hoãn 10 phút" / "Hoãn 1 giờ"; bản hoãn không bị mất khi app lên lịch lại. Chưa thử trên máy thật. Web chưa có nút hoãn.
 - **Giờ yên lặng cho nhắc việc** (Cài đặt → Thông báo, đồng bộ giữa các máy): nhắc rơi vào khoảng này (có thể qua nửa đêm, ví dụ 22:00–07:00) được dời đến lúc hết giờ yên lặng. Có test.
@@ -20,10 +34,17 @@
 - Mục "Hôm nay" được thay bằng **Công việc sắp tới**: 3–5 việc gần nhất tính từ ngày đang xem.
 - Khối chi tiết ngày ở cột trái: tab Dương lịch (thứ, ngày trong năm, tuần) và Âm lịch (ngày/tháng/năm âm, Can Chi ngày-tháng-năm, tháng đủ/thiếu), kèm lễ và lịch trong ngày.
 - Nhập task bằng giọng nói (web): nói theo mẫu "Việc …, hạn …, ưu tiên …, danh mục …, nhắc trước …" → app điền sẵn để bạn lưu. Parser hiểu thêm "3 giờ chiều", "3 giờ rưỡi".
-- M3 (đang làm): đồng bộ Supabase — schema + RLS đã áp dụng, engine đồng bộ + hợp nhất theo trường, đăng nhập bằng mã email trong Cài đặt.
+- M3: đồng bộ Supabase — schema + RLS đã áp dụng, engine đồng bộ + hợp nhất theo trường, đăng nhập bằng mã email trong Cài đặt.
 - Giao diện mới: bảng màu ấm, dịu; ngày âm màu vàng đồng, tách khỏi ngày dương. Giờ làm việc mặc định 5h–23h.
 - Nút **Xong việc** cho sự kiện (trong form sửa và dấu tick ở màn Hôm nay): sự kiện bị gạch ngang và mờ trên mọi chế độ xem; bấm lại để bỏ đánh dấu. Với sự kiện lặp, chỉ đánh dấu đúng lần đó.
 - Ngày đang chọn được tô sáng (viền + nền) ở lưới Tháng, cột Tuần/3 ngày và lịch nhỏ; bấm ô ngày trống cũng chọn ngày đó.
+
+### Đổi
+- **Điện thoại (M7):** Lịch trình hiện tên sự kiện; hàng chọn chế độ xem đủ 6 mục; nút cảm ứng 40–44px; hộp thoại và tìm kiếm né bàn phím; chừa vùng an toàn; chịu chữ to. Còn lại: sự kiện trùng giờ bị hẹp ở Tuần / 3 ngày; xoay ngang dùng bố cục máy tính bảng.
+- **Nhanh hơn khi nhiều dữ liệu (M9):** thử với 5.000 sự kiện, 500 chuỗi lặp, 1.000 công việc; chuyển tháng trên web từ khoảng 500 ms còn 100–130 ms trên máy bàn.
+
+### Sửa
+- Xuất .ics: chuỗi lặp tuần có ngày bắt đầu lệch thứ được xuất đúng.
 
 ## [0.2.0] – 2026-11-27 — M2 Lặp lại + Công việc + Hôm nay
 
