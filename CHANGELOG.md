@@ -11,7 +11,7 @@ Gộp mọi thay đổi từ sau 0.2.0. Đã đưa lên bản web chính ngày 1
 - **Cảnh báo trùng giờ 30 ngày tới (M5)** ở màn Công việc sắp tới.
 - **Xuất .ics (M8)** các lịch đang bật; **nhập .ics trên Android** (chưa thử máy thật).
 - **Link mở app (M8):** `lumacalendar://` trên Android và tham số `?day=`, `?event=`, `?task=`, `?new=1` trên web.
-- **Widget Android (M8):** "Luma: Sắp tới", cỡ 4×2, tự làm mới 30 phút. Mã đã có, chưa build APK, chưa thử trên máy thật.
+- **Widget Android (M8):** "Luma: Sắp tới", cỡ 4×2, tự làm mới 30 phút. Có trong APK 0.5.0, chưa thử trên máy thật.
 - **Tài liệu (M9):** [hướng dẫn sử dụng](docs/HUONG-DAN-SU-DUNG.md), [số đo hiệu năng](docs/HIEU-NANG.md).
 - **Tóm tắt buổi sáng:** một thông báo gom lịch, việc trong ngày và số việc quá hạn; mặc định tắt, chọn giờ trong Cài đặt, đồng bộ giữa các máy. Ngày trống không gửi. Có test.
 - **Nhắc đúng giờ trên Android:** hướng dẫn tắt tối ưu pin theo hãng máy, nút mở đúng trang cài đặt và nút Gửi thử. Chưa thử trên máy thật.

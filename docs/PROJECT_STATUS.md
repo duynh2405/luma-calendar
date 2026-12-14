@@ -1,6 +1,6 @@
 # Tình trạng dự án
 
-**Cập nhật:** 14/12/2026 · **Phiên bản:** 0.5.0 (mã nguồn, chưa phát hành) · [Kiểm định 0.3.0](RC-030.md) · [Hiệu năng](HIEU-NANG.md) · [Hướng dẫn](HUONG-DAN-SU-DUNG.md) · **Đang làm:** M9 (kiểm thử, hoàn thiện), sau đó build APK một lần.
+**Cập nhật:** 14/12/2026 · **Phiên bản:** 0.5.0 (mã nguồn, chưa phát hành) · [Kiểm định 0.3.0](RC-030.md) · [Hiệu năng](HIEU-NANG.md) · [Hướng dẫn](HUONG-DAN-SU-DUNG.md) · **Đang làm:** M9 — APK 0.5.0 đã build 14/12 (EAS build `16160a25`), chờ thử trên máy thật.
 Trạng thái duyệt: M0, M1 đã xác nhận · M2, M3, M4, M5, M7, M8 chờ chủ sản phẩm thử và duyệt · M6 đã bỏ.
 
 Cách đọc bảng: **Có mã** = đã viết trong mã nguồn (nhiều phần từ M5 trở đi chưa commit). **Test tự động** = có Vitest/SQL phủ phần lõi (`npm test`).
@@ -32,7 +32,7 @@ Cách đọc bảng: **Có mã** = đã viết trong mã nguồn (nhiều phần
 | Cảnh báo trùng giờ 30 ngày tới (M5) | có mã | có mã | conflicts | web: đã thử. Android/iPhone thật: chưa |
 | Xuất .ics (M8) | có mã | có mã | ics write | web: 73 sự kiện, không trùng UID, nhập lại không trùng. Chưa mở bằng Google/Apple/Outlook. Android: chưa |
 | Link mở app (M8) | `?day=` `?event=` `?task=` `?new=1` | `lumacalendar://` | không riêng | web: đã thử, gồm id lạ và tải lại không mở lại. Android: chưa |
-| Widget Android "Luma: Sắp tới" (M8) | không áp dụng | có mã (4×2, làm mới 30 phút) | widget items | chỉ kiểm manifest và XML sinh ra; chưa Gradle APK, chưa thử máy thật. iOS: không có |
+| Widget Android "Luma: Sắp tới" (M8) | không áp dụng | có mã (4×2, làm mới 30 phút) | widget items | chỉ kiểm manifest và XML sinh ra; APK build được, chưa thử máy thật. iOS: không có |
 | Giao diện điện thoại (M7) | có mã | có mã | không | web cỡ điện thoại trong Chrome giả lập. Android/iPhone thật: chưa |
 | Tối ưu khi nhiều dữ liệu (M9) | có mã | có mã | perf, scale | web: đo bằng Chrome headless. Điện thoại thật: chưa đo |
 
@@ -54,4 +54,4 @@ Cách đọc bảng: **Có mã** = đã viết trong mã nguồn (nhiều phần
 - Đăng nhập Google: app Google Cloud đang ở chế độ Testing, chỉ email trong danh sách Test users đăng nhập được.
 
 ## Việc kế tiếp
-Xem `docs/ROADMAP.md`: hoàn thiện M9, đưa bản web mới lên, build APK 0.5.0 một lần, thử trên Android và iPhone thật, rồi chờ duyệt. Chia sẻ lịch / giao việc để sau. `docs/PLAY-PLAN.md` (đề xuất đưa lên Google Play, chờ chủ sản phẩm duyệt).
+Xem `docs/ROADMAP.md`: hoàn thiện M9, thử APK 0.5.0 và bản web trên Android và iPhone thật, rồi chờ duyệt. Chia sẻ lịch / giao việc để sau. `docs/PLAY-PLAN.md` (đề xuất đưa lên Google Play, chờ chủ sản phẩm duyệt).
