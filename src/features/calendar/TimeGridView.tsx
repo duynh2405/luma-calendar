@@ -3,7 +3,7 @@
  * Mouse: click to create, drag to create a range, drag events to move,
  * drag the bottom edge to resize. Touch: tap to create / open.
  */
-import { X } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, X } from 'lucide-react-native';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, type PointerEvent as RNPointerEvent, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -25,6 +25,9 @@ import { useUi } from './ui-store';
 const HOUR_H = 48;
 const GUTTER = 56;
 const BAR_H = 22;
+/** All-day rows shown before the rest folds into "+N"; opened, the band scrolls past BAND_OPEN_ROWS. */
+const BAND_ROWS = 3;
+const BAND_OPEN_ROWS = 8;
 
 type Preview =
   | { kind: 'create'; day: DayKey; startMin: number; endMin: number }
@@ -91,6 +94,13 @@ export function TimeGridView({ days }: { days: DayKey[] }) {
   );
   const bars = useMemo(() => layoutSpanRowVisible(displayEvents, days, tz, false), [displayEvents, days, tz]);
   const lanes = bars.reduce((m, b) => Math.max(m, b.lane + 1), 0);
+  const [bandOpen, setBandOpen] = useState(false);
+  const overflow = lanes > BAND_ROWS;
+  const folded = overflow && !bandOpen;
+  const contentRows = folded ? BAND_ROWS : Math.max(1, lanes);
+  // Folded: the last row holds the counters. A dragged bar stays visible so it does not vanish mid-drag.
+  const bandBars = folded ? bars.filter((b) => b.lane < BAND_ROWS - 1 || keyOf(b.event) === draggedId) : bars;
+  const hidden = folded ? days.map((_, i) => bars.filter((b) => b.lane >= BAND_ROWS - 1 && b.startCol <= i && i < b.startCol + b.span).length) : [];
 
   // Draft of an event being created in the editor, drawn as a placeholder.
   const draftPreview = useUi((s) => s.draftPreview);
@@ -253,45 +263,71 @@ export function TimeGridView({ days }: { days: DayKey[] }) {
       </View>
 
       {/* All-day band */}
-      <View style={[styles.bandRow, { borderBottomColor: t.border, minHeight: Math.max(1, lanes) * BAR_H + 6 }]}>
-        <View style={[styles.gutterLabel, { width: GUTTER }]}>
+      <View style={[styles.bandRow, { borderBottomColor: t.border, height: Math.min(contentRows, BAND_OPEN_ROWS) * BAR_H + 7 }]}>
+        {/* The whole label column opens and folds the band: a big enough target for a finger. */}
+        <Pressable
+          disabled={!overflow}
+          onPress={() => setBandOpen(!bandOpen)}
+          accessibilityRole={overflow ? 'button' : undefined}
+          accessibilityState={overflow ? { expanded: bandOpen } : undefined}
+          accessibilityLabel={overflow ? T(bandOpen ? 'bandLess' : 'bandMore') : undefined}
+          style={[styles.gutterLabel, { width: GUTTER }]}
+        >
           <Txt size="xs" color="textFaint">
             {T('allDay')}
           </Txt>
-        </View>
-        <View ref={bandRef} style={{ flex: 1, flexDirection: 'row' }}>
-          {days.map((d, i) => (
-            <Pressable
-              key={d}
-              style={[styles.bandCell, { borderLeftColor: t.border }]}
-              onPointerDown={isWeb ? ((e: RNPointerEvent) => beginBandCreate(e, { col: i })) : undefined}
-              onPress={isWeb ? undefined : () => openCreate(newDraft(d, 9 * 60, 10 * 60, true))}
-              accessibilityLabel={`${T('allDay')} ${d}`}
-            />
-          ))}
-          {bars.map((b) => (
-            <View
-              key={keyOf(b.event)}
-              style={{
-                position: 'absolute',
-                top: 3 + b.lane * BAR_H,
-                left: `${(b.startCol / days.length) * 100}%`,
-                width: `${(b.span / days.length) * 100}%`,
-                paddingHorizontal: 2,
-              }}
-            >
-              <EventBar
-                event={b.event}
-                continuesBefore={b.continuesBefore}
-                continuesAfter={b.continuesAfter}
-                selected={selectedId === keyOf(b.event)}
-                ghost={draggedId === keyOf(b.event)}
-                onPointerDown={isWeb ? (e) => beginBandDrag(e, { event: b.event as DisplayEvent, col: bandCol(pointFrom(e)) }) : undefined}
-                onPress={isWeb ? undefined : () => openInstance(b.event as DisplayEvent)}
+          {overflow ? bandOpen ? <ChevronUp size={14} color={t.textMuted} /> : <ChevronDown size={14} color={t.textMuted} /> : null}
+        </Pressable>
+        <ScrollView style={{ flex: 1 }} scrollEnabled={bandOpen} showsVerticalScrollIndicator={false}>
+          <View ref={bandRef} style={{ height: contentRows * BAR_H + 6, flexDirection: 'row' }}>
+            {days.map((d, i) => (
+              <Pressable
+                key={d}
+                style={[styles.bandCell, { borderLeftColor: t.border }]}
+                onPointerDown={isWeb ? ((e: RNPointerEvent) => beginBandCreate(e, { col: i })) : undefined}
+                onPress={isWeb ? undefined : () => openCreate(newDraft(d, 9 * 60, 10 * 60, true))}
+                accessibilityLabel={`${T('allDay')} ${d}`}
               />
-            </View>
-          ))}
-        </View>
+            ))}
+            {bandBars.map((b) => (
+              <View
+                key={keyOf(b.event)}
+                style={{
+                  position: 'absolute',
+                  top: 3 + (folded ? Math.min(b.lane, BAND_ROWS - 1) : b.lane) * BAR_H,
+                  left: `${(b.startCol / days.length) * 100}%`,
+                  width: `${(b.span / days.length) * 100}%`,
+                  paddingHorizontal: 2,
+                }}
+              >
+                <EventBar
+                  event={b.event}
+                  continuesBefore={b.continuesBefore}
+                  continuesAfter={b.continuesAfter}
+                  selected={selectedId === keyOf(b.event)}
+                  ghost={draggedId === keyOf(b.event)}
+                  onPointerDown={isWeb ? (e) => beginBandDrag(e, { event: b.event as DisplayEvent, col: bandCol(pointFrom(e)) }) : undefined}
+                  onPress={isWeb ? undefined : () => openInstance(b.event as DisplayEvent)}
+                />
+              </View>
+            ))}
+            {hidden.map((n, i) =>
+              n ? (
+                <Pressable
+                  key={`more-${days[i]}`}
+                  onPress={() => setBandOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={T('andMore', { n })}
+                  style={[styles.bandMore, { top: 3 + (BAND_ROWS - 1) * BAR_H, left: `${(i / days.length) * 100}%`, width: `${100 / days.length}%` }]}
+                >
+                  <Txt size="xs" weight="semibold" color="textMuted" numberOfLines={1}>
+                    +{n}
+                  </Txt>
+                </Pressable>
+              ) : null,
+            )}
+          </View>
+        </ScrollView>
       </View>
 
       {/* Time grid */}
@@ -485,6 +521,7 @@ const styles = StyleSheet.create({
   bandRow: { flexDirection: 'row', borderBottomWidth: 1 },
   gutterLabel: { alignItems: 'flex-end', justifyContent: 'center', paddingRight: 8 },
   bandCell: { flex: 1, borderLeftWidth: 1 },
+  bandMore: { position: 'absolute', height: BAR_H - 2, alignItems: 'center', justifyContent: 'center' },
   hourLabel: { position: 'absolute', right: 8 },
   hourLine: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1 },
   dayCol: { flex: 1, borderLeftWidth: 1, position: 'relative' },

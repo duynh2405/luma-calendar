@@ -4,10 +4,12 @@ import { type ReactNode, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { mergeBackup, parseBackup } from '@/core/model/backup';
+import { recordStorage } from '@/data/profile';
 import type { Settings } from '@/core/model/types';
 import { deviceTimeZone } from '@/core/time/zone';
 import { fileIoSupported, pickTextFile, saveTextFile } from '@/data/file-io';
-import { useData } from '@/data/store';
+import { flushWrites, useData } from '@/data/store';
 import { useT } from '@/i18n';
 import { TimeInput } from '@/ui/DateTimeInputs';
 import { Button, Divider, Field, IconButton, Segmented, Toggle, Txt } from '@/ui/primitives';
@@ -19,7 +21,7 @@ import { AccountPanel } from './AccountPanel';
 import { BackupPanel } from './BackupPanel';
 import { FeedsPanel } from './FeedsPanel';
 import { NotificationsPanel } from './NotificationsPanel';
-import { importIcsText } from './ics-import';
+import { exportIcsText, importIcsText } from './ics-import';
 import { useUi } from '../calendar/ui-store';
 
 const toHHMM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -43,11 +45,52 @@ export function SettingsScreen() {
   const [tzText, setTzText] = useState(s.timeZone);
   const [tzError, setTzError] = useState<string | null>(null);
 
+  const [preview, setPreview] = useState<{ text: string; stats: ReturnType<typeof mergeBackup>['stats'] } | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  async function confirmImport() {
+    if (!preview || importing) return;
+    setImporting(true);
+    try {
+      await flushWrites();
+      const state = useData.getState();
+      const stats = mergeBackup(state, parseBackup(preview.text)).stats;
+      if (JSON.stringify(stats) !== JSON.stringify(preview.stats)) {
+        setPreview({ ...preview, stats });
+        return;
+      }
+      const snapshot = state.exportBackup();
+      await recordStorage.putMany([['backup:' + snapshot.exportedAt, JSON.stringify(snapshot)]]);
+      const latest = useData.getState();
+      if (latest.events !== state.events || latest.tasks !== state.tasks || latest.calendars !== state.calendars) {
+        setPreview({ ...preview, stats: mergeBackup(latest, parseBackup(preview.text)).stats });
+        return;
+      }
+      latest.importBackup(preview.text);
+      setPreview(null);
+      await flushWrites();
+      useUi.getState().showToast(T('importDone', stats), true);
+    } catch {
+      useUi.getState().showToast(T('importFailed'));
+    } finally {
+      setImporting(false);
+    }
+  }
+
   async function doExport() {
     const backup = useData.getState().exportBackup();
     const stamp = backup.exportedAt.slice(0, 10);
     try {
       await saveTextFile(`luma-calendar-${stamp}.json`, JSON.stringify(backup, null, 2));
+    } catch (e) {
+      useUi.getState().showToast(String(e));
+    }
+  }
+
+  async function doExportIcs() {
+    try {
+      const { name, text } = exportIcsText();
+      await saveTextFile(name, text, 'text/calendar');
     } catch (e) {
       useUi.getState().showToast(String(e));
     }
@@ -62,9 +105,12 @@ export function SettingsScreen() {
       return;
     }
     if (!text) return;
-    const stats = safely(() => useData.getState().importBackup(text));
-    if (stats) useUi.getState().showToast(T('importDone', stats), stats.added + stats.updated > 0);
-    else useUi.getState().showToast(T('importFailed'));
+    try {
+      setPreview({ text, stats: mergeBackup(useData.getState(), parseBackup(text)).stats });
+    } catch {
+      setPreview(null);
+      useUi.getState().showToast(T('importFailed'));
+    }
   }
 
   async function doImportIcs() {
@@ -89,14 +135,14 @@ export function SettingsScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <View style={[styles.header, { borderBottomColor: t.border }]}>
         <IconButton icon={ArrowLeft} title={T('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/calendar'))} />
         <Txt size="xl" weight="semibold">
           {T('settings')}
         </Txt>
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space.xl + insets.bottom }]} keyboardShouldPersistTaps="handled">
         <Section title={T('general')}>
           <Row label={T('language')}>
             <Segmented
@@ -187,6 +233,7 @@ export function SettingsScreen() {
                 { value: 'week', label: T('viewWeek') },
                 { value: 'month', label: T('viewMonth') },
                 { value: 'agenda', label: T('viewAgenda') },
+                { value: 'timeline', label: T('viewTimeline') },
               ]}
             />
           </Row>
@@ -214,9 +261,20 @@ export function SettingsScreen() {
               </Txt>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Button label={T('exportJson')} onPress={doExport} />
-                <Button label={T('importJson')} onPress={doImport} />
-                <Button label={s.locale === 'vi' ? 'Nhập lịch .ics (Google, Apple, Outlook…)' : 'Import .ics'} onPress={doImportIcs} />
+                <Button label={T('importJson')} onPress={doImport} disabled={importing} />
+                <Button label={T('importIcs')} onPress={doImportIcs} />
+                <Button label={T('exportIcs')} onPress={doExportIcs} />
               </View>
+              {preview ? (
+                <View style={{ gap: 8, padding: 12, backgroundColor: t.surface }}>
+                  <Txt weight="medium">{s.locale === 'vi' ? 'Xem trước khi nhập' : 'Import preview'}</Txt>
+                  <Txt>{s.locale === 'vi'
+                    ? 'Thêm ' + preview.stats.added + ' · Cập nhật ' + preview.stats.updated + ' · Bỏ qua ' + preview.stats.skipped + ' · Lỗi ' + preview.stats.invalid
+                    : 'Add ' + preview.stats.added + ' · Update ' + preview.stats.updated + ' · Skip ' + preview.stats.skipped + ' · Invalid ' + preview.stats.invalid}</Txt>
+                  <Button label={T('importJson')} disabled={importing || !preview.stats.added && !preview.stats.updated} onPress={confirmImport} />
+                  <Button label={T('cancel')} disabled={importing} onPress={() => setPreview(null)} />
+                </View>
+              ) : null}
             </>
           ) : (
             <Txt size="sm" color="textMuted">

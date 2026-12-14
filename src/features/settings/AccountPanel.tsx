@@ -51,15 +51,16 @@ export function AccountPanel() {
     return (
       <View style={{ gap: 10 }}>
         <Txt weight="medium">{signedEmail}</Txt>
+        {msg ? <Txt color="danger">{msg}</Txt> : null}
         <Txt size="sm" color={status === 'error' && error !== 'offline' ? 'danger' : 'textMuted'}>
           {label}
         </Txt>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Button size="sm" label={vi ? 'Đồng bộ ngay' : 'Sync now'} disabled={status === 'syncing'} onPress={() => void useSync.getState().syncNow()} />
-          <Button size="sm" label={vi ? 'Đăng xuất' : 'Sign out'} onPress={() => void useSync.getState().signOut()} />
+          <Button size="sm" label={vi ? 'Đăng xuất' : 'Sign out'} disabled={busy} onPress={() => void run(() => useSync.getState().signOut())} />
         </View>
-      </View>
         <DeleteAccount />
+      </View>
     );
   }
 
@@ -67,8 +68,8 @@ export function AccountPanel() {
     <View style={{ gap: 10, maxWidth: 360 }}>
       <Txt size="sm" color="textMuted">
         {vi
-          ? 'Đăng nhập để đồng bộ giữa máy tính và điện thoại. Mã xác nhận gửi qua email, không cần mật khẩu.'
-          : 'Sign in to sync between devices. A one-time code is sent by email; no password.'}
+          ? 'Đăng nhập sẽ mở lịch riêng của tài khoản. Lịch khách vẫn ở máy và hiện lại khi đăng xuất.'
+          : 'Signing in opens a separate calendar. Your guest data stays on this device and returns after sign-out.'}
       </Txt>
       <Button
         variant="primary"

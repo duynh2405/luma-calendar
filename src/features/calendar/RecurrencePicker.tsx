@@ -12,7 +12,7 @@ import { type T, useLocale, useT } from '@/i18n';
 import { WEEKDAY_LONG, WEEKDAY_SHORT } from '@/i18n/strings';
 import { DateInput } from '@/ui/DateTimeInputs';
 import { Field, HoverPressable, Segmented, Toggle, Txt } from '@/ui/primitives';
-import { radius, useTheme } from '@/ui/theme';
+import { radius, useTheme, TOUCH } from '@/ui/theme';
 
 function nthLabel(T: T, n: number) {
   return n === -1 ? T('nthLast') : T('nthN', { n });
@@ -291,10 +291,10 @@ function CustomRule({
 }
 
 const styles = StyleSheet.create({
-  summary: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.md, height: 36, paddingHorizontal: 10 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.md, minHeight: TOUCH ? 44 : 36, paddingHorizontal: 10 },
   menu: { borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' },
   option: { paddingHorizontal: 12, paddingVertical: 8 },
   custom: { borderWidth: 1, borderRadius: radius.md, padding: 10, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  dayChip: { minWidth: 36, height: 30, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  dayChip: { minWidth: TOUCH ? 40 : 36, height: TOUCH ? 40 : 30, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
 });

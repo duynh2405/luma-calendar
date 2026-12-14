@@ -33,14 +33,17 @@ export const supabase = syncConfigured
     })
   : null;
 
-export const remote: Remote = {
+// Bind every request in a round to the same token, even across browser tab changes.
+export function remoteFor(token: string): Remote {
+  const client = createClient(URL!, KEY!, { accessToken: async () => token });
+  return {
   async push(items: PushItem[]): Promise<PushResult> {
-    const { data, error } = await supabase!.rpc('push_records', { items });
+    const { data, error } = await client.rpc('push_records', { items });
     if (error) throw new Error(error.message);
     return data as PushResult;
   },
   async pull(afterSeq: number, limit: number): Promise<PulledRow[]> {
-    const { data, error } = await supabase!
+    const { data, error } = await client
       .from('records')
       .select('kind,id,rev,server_seq,data')
       .gt('server_seq', afterSeq)
@@ -50,3 +53,4 @@ export const remote: Remote = {
     return (data ?? []) as PulledRow[];
   },
 };
+}

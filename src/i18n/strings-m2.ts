@@ -148,13 +148,13 @@ export const VI_M2 = {
   reminderChannel: 'Nhắc việc',
   snooze10: 'Hoãn 10 phút',
   snooze60: 'Hoãn 1 giờ',
+  missedReminders: 'Các mốc nhắc cho lần này đều đã qua. Chọn “Đúng giờ” nếu muốn nhận thông báo khi bắt đầu.',
   addForDay: 'Thêm việc',
   openFullDay: 'Mở cả ngày',
   deleteAccount: 'Xóa tài khoản',
   deleteAccountWarn: 'Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu đã đồng bộ trên máy chủ? Không thể hoàn tác. Bạn sẽ bị đăng xuất khỏi máy này.',
   deleteAccountConfirm: 'Xóa vĩnh viễn',
   deleteAccountFailed: 'Không xóa được tài khoản: {msg}',
-};
   // weather
   navWeather: 'Thời tiết',
   wxTitle: 'Thời tiết 5 ngày',
@@ -349,13 +349,13 @@ export const EN_M2: Record<keyof typeof VI_M2, string> = {
   reminderChannel: 'Reminders',
   snooze10: 'Snooze 10 min',
   snooze60: 'Snooze 1 hour',
+  missedReminders: 'All alerts for this occurrence are in the past. Select “At start” to get a reminder when it begins.',
   addForDay: 'Add task',
   openFullDay: 'Open full day',
   deleteAccount: 'Delete account',
   deleteAccountWarn: 'Permanently delete your account and all synced data on the server? This cannot be undone. You will be signed out on this device.',
   deleteAccountConfirm: 'Delete permanently',
   deleteAccountFailed: 'Could not delete the account: {msg}',
-};
   // weather
   navWeather: 'Weather',
   wxTitle: '5-day weather',

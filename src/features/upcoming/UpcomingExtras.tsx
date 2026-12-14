@@ -2,42 +2,39 @@
  * Top of the Upcoming screen: the next real appointment with the time left, then overdue tasks
  * with one-tap "move to tomorrow" (no ticking off here). Both always count from the real today (not the viewed day).
  */
-import { CalendarClock, MapPin } from 'lucide-react-native';
+import { CalendarClock, MapPin, TriangleAlert } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { formatRemaining, pickNextAppointment } from '@/core/time/remaining';
+import { listConflicts } from '@/core/layout/conflicts';
+import { expandEvents } from '@/core/recurrence/expand';
+import { formatRemaining } from '@/core/time/remaining';
 import { bucketTasks } from '@/core/tasks/tasks';
 import { addDays, type DayKey } from '@/core/time/days';
 import { instantToWall } from '@/core/time/zone';
 import { useData } from '@/data/store';
-import { formatShortDate, useLocale } from '@/i18n';
+import { formatShortDate, useLocale, useT } from '@/i18n';
 import { Button, Txt } from '@/ui/primitives';
 import { radius, useTheme, withAlpha } from '@/ui/theme';
 
-import { openInstance } from '../calendar/actions';
-import { eventTimeLabel, useCalendarData, useDisplayEvents } from '../calendar/shared';
+import { openInstance, safely, type DisplayEvent } from '../calendar/actions';
+import { eventTimeLabel, useCalendarData } from '../calendar/shared';
 import { useUi } from '../calendar/ui-store';
 
-export function UpcomingExtras({ today, nowMs }: { today: DayKey; nowMs: number }) {
+export function UpcomingExtras({ today, nowMs, next }: { today: DayKey; nowMs: number; next: DisplayEvent | null }) {
   return (
     <View style={{ gap: 12 }}>
-      <NextAppointment today={today} nowMs={nowMs} />
+      {next ? <NextAppointment next={next} nowMs={nowMs} /> : null}
+      <Conflicts today={today} nowMs={nowMs} />
       <Overdue today={today} />
     </View>
   );
 }
 
-function NextAppointment({ today, nowMs }: { today: DayKey; nowMs: number }) {
+function NextAppointment({ next, nowMs }: { next: DisplayEvent; nowMs: number }) {
   const t = useTheme();
   const vi = useLocale() === 'vi';
   const { settings, tz } = useCalendarData();
-  const items = useDisplayEvents(today, addDays(today, 30));
-  const next = useMemo(
-    () => pickNextAppointment(items.filter((e) => !e.task), nowMs, (e) => !!e.doneAt),
-    [items, nowMs],
-  );
-  if (!next) return null;
   const left = formatRemaining(Date.parse(next.start), nowMs, vi ? 'vi' : 'en');
   return (
     <Pressable
@@ -65,6 +62,33 @@ function NextAppointment({ today, nowMs }: { today: DayKey; nowMs: number }) {
   );
 }
 
+/** Appointments that overlap in the next 30 days; tap one to open the later of the two. */
+function Conflicts({ today, nowMs }: { today: DayKey; nowMs: number }) {
+  const t = useTheme();
+  const T = useT();
+  const locale = useLocale();
+  const { events, settings, tz } = useCalendarData();
+  const list = useMemo(() => listConflicts(expandEvents(events, today, addDays(today, 30), tz), nowMs), [events, today, tz, nowMs]);
+  if (!list.length) return null;
+  return (
+    <View style={{ gap: 4, padding: 12, borderRadius: radius.lg, backgroundColor: t.warningSoft }}>
+      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+        <TriangleAlert size={16} color={t.warning} strokeWidth={1.75} />
+        <Txt size="sm" weight="semibold" color="warning">{T('conflictsSoon', { n: list.length })}</Txt>
+      </View>
+      {list.slice(0, 3).map(({ a, b }) => (
+        <Pressable key={`${a.instanceKey}|${b.instanceKey}`} onPress={() => openInstance(b)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Txt size="sm" numberOfLines={2}>{a.title} × {b.title}</Txt>
+          <Txt size="xs" color="textMuted">
+            {formatShortDate(locale, instantToWall(b.start, tz).day)} · {eventTimeLabel(a, tz, settings.timeFormat)} × {eventTimeLabel(b, tz, settings.timeFormat)}
+          </Txt>
+        </Pressable>
+      ))}
+      {list.length > 3 ? <Txt size="xs" color="textMuted">{T('andMore', { n: list.length - 3 })}</Txt> : null}
+    </View>
+  );
+}
+
 function Overdue({ today }: { today: DayKey }) {
   const t = useTheme();
   const vi = useLocale() === 'vi';
@@ -88,12 +112,12 @@ function Overdue({ today }: { today: DayKey }) {
           <Button
             size="sm"
             label={vi ? 'Dời sang mai' : 'Move to tomorrow'}
-            onPress={() => useData.getState().updateTask(task.id, { dueDay: addDays(today, 1) })}
+            onPress={() => safely(() => useData.getState().updateTask(task.id, { dueDay: addDays(today, 1) }), 'task-updated')}
           />
         </View>
       ))}
       {overdue.length > shown.length ? (
-        <Txt size="xs" color="textMuted">{vi ? `và ${overdue.length - shown.length} việc nữa ở tab Công việc` : `and ${overdue.length - shown.length} more in Tasks`}</Txt>
+        <Txt size="xs" color="textMuted">{vi ? `và ${overdue.length - shown.length} việc nữa` : `and ${overdue.length - shown.length} more`}</Txt>
       ) : null}
     </View>
   );

@@ -1,10 +1,26 @@
-/** Import an .ics file as its own calendar (stable ids: importing again updates, never duplicates). */
+/** Import an .ics file as its own calendar (stable ids: importing again updates, never duplicates), and export. */
 import { parseIcs } from '@/core/ics/parse';
+import { writeIcs } from '@/core/ics/write';
 import { BACKUP_APP, BACKUP_SCHEMA } from '@/core/model/backup';
 import { nowIso } from '@/core/model/id';
-import { useData } from '@/data/store';
+import { addDays } from '@/core/time/days';
+import { todayKey } from '@/core/time/zone';
+import { useData, visibleEvents } from '@/data/store';
 
 const COLORS = ['#5b6bb0', '#c0765a', '#4f8a78', '#a07cc0', '#b8923f', '#5a8fb8'];
+
+/** Events of the calendars that are switched on. Lunar series are written out for the next 5 years. */
+export function exportIcsText(): { name: string; text: string } {
+  const { calendars, events, settings } = useData.getState();
+  const today = todayKey(settings.timeZone);
+  const text = writeIcs(visibleEvents(calendars, events), {
+    name: 'Luma Calendar',
+    tz: settings.timeZone,
+    nowMs: Date.now(),
+    lunarUntil: addDays(today, 5 * 366),
+  });
+  return { name: `luma-calendar-${today}.ics`, text };
+}
 
 export function importIcsText(text: string, fileName: string, opt: { calendarId?: string; name?: string; prune?: boolean } = {}) {
   const s = useData.getState();

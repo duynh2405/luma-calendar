@@ -41,7 +41,7 @@ export function TrashScreen() {
   const allIds = [...trashed.map((e) => e.id), ...Object.values(tasks).filter((x) => x.deletedAt).map((x) => `task:${x.id}`)];
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <View style={[styles.header, { borderBottomColor: t.border }]}>
         <IconButton icon={ArrowLeft} title={T('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/calendar'))} />
         <Txt size="xl" weight="semibold" style={{ flex: 1 }}>
@@ -51,7 +51,7 @@ export function TrashScreen() {
           <Button label={T('emptyTrash')} variant="danger" size="sm" onPress={() => setConfirm(allIds)} />
         ) : null}
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space.xl + insets.bottom }]}>
         {trashedCalendars.map((c) => (
           <View key={c.id} style={[styles.row, { borderBottomColor: t.border }]}>
             <View style={[styles.dot, { backgroundColor: c.color }]} />

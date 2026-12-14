@@ -8,10 +8,14 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { emptyMeta, type Kind, type Rec, runSync, type Snapshot, type SyncMeta } from '@/core/sync/engine';
-import { SYNCED_SETTINGS, useData } from '@/data/store';
-import { recordStorage } from '@/data/storage';
+import { SYNCED_SETTINGS, flushWrites, useData } from '@/data/store';
+import { openProfile, profileId, recordStorage } from '@/data/profile';
+import { reloadAppAsync } from 'expo';
+import { disablePush, refreshPush } from '@/notifications/push';
+import { queueSynced } from '@/notifications/push-queue';
+import { stopReminders } from '@/notifications/start';
 
-import { remote, supabase, syncConfigured } from './supabase';
+import { remoteFor, supabase, syncConfigured } from './supabase';
 
 const META_KEY = 'sync:meta';
 
@@ -34,6 +38,27 @@ interface SyncState {
 
 let meta: SyncMeta & { userId?: string } = emptyMeta();
 let timer: ReturnType<typeof setTimeout> | null = null;
+let switching = false;
+export async function prepareProfile() {
+  const session = await supabase?.auth.getSession();
+  if (session?.error) throw session.error;
+  await openProfile(session?.data.session?.user.id ?? null);
+}
+
+async function restart() {
+  if (switching) return;
+  switching = true;
+  if (timer) clearTimeout(timer);
+  try {
+    await flushWrites();
+    await stopReminders();
+    if (Platform.OS === 'web') window.location.reload();
+    else await reloadAppAsync();
+  } catch (error) {
+    switching = false;
+    throw error;
+  }
+}
 let running = false;
 let again = false;
 
@@ -69,7 +94,7 @@ const friendly = (err: unknown) => {
 
 export const useSync = create<SyncState>((set, get) => {
   async function run() {
-    if (!supabase || get().status === 'signedOut' || get().status === 'off') return;
+    if (switching || !supabase || get().status === 'signedOut' || get().status === 'off') return;
     if (running) {
       again = true;
       return;
@@ -77,9 +102,17 @@ export const useSync = create<SyncState>((set, get) => {
     running = true;
     set({ status: 'syncing', error: null });
     try {
-      await runSync({ snapshot, apply, remote }, meta);
-      await recordStorage.putMany([[META_KEY, meta]]);
+      const session = (await supabase.auth.getSession()).data.session;
+      if (!session || session.user.id !== profileId || profileId !== meta.userId) throw new Error('Session changed');
+      await flushWrites();
+      const next: typeof meta = { ...meta, recs: { ...meta.recs } };
+      await runSync({ snapshot, apply, remote: remoteFor(session.access_token) }, next);
+      await flushWrites();
+      if (switching) return;
+      await recordStorage.putMany([[META_KEY, next]]);
+      meta = next;
       set({ status: 'idle', lastSyncAt: new Date().toISOString() });
+      queueSynced();
     } catch (err) {
       set({ status: 'error', error: friendly(err) });
     } finally {
@@ -98,6 +131,7 @@ export const useSync = create<SyncState>((set, get) => {
 
   /** Bind to a signed-in session; a different account starts with a fresh sync state. */
   async function bind(userId: string, email: string | null) {
+    if (userId !== profileId) return restart();
     await loadMeta();
     if (meta.userId !== userId) meta = { ...emptyMeta(), userId };
     set({ status: 'idle', email, error: null });
@@ -114,6 +148,12 @@ export const useSync = create<SyncState>((set, get) => {
     async start() {
       if (!supabase) return;
       const { data } = await supabase.auth.getSession();
+      supabase.auth.onAuthStateChange((_event, session) => {
+        if ((session?.user.id ?? null) !== profileId) {
+          setTimeout(() => void restart().catch(err => set({ status: 'error', error: friendly(err) })), 0);
+        }
+      });
+      void refreshPush().catch(() => {}); // tried again on the next start
       if (data.session) await bind(data.session.user.id, data.session.user.email ?? null);
 
       // Sync soon after local edits, when the tab regains focus, when the network returns, and periodically.
@@ -123,6 +163,11 @@ export const useSync = create<SyncState>((set, get) => {
       if (typeof window !== 'undefined' && window.addEventListener) {
         window.addEventListener('online', () => schedule(500));
         window.addEventListener('focus', () => schedule(1000));
+      }
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') schedule(0);
+        });
       }
       setInterval(() => schedule(0), 60_000);
     },
@@ -160,7 +205,11 @@ export const useSync = create<SyncState>((set, get) => {
     },
 
     async signOut() {
-      await supabase?.auth.signOut();
+      await flushWrites();
+      await disablePush().catch(() => {});
+      const result = await supabase?.auth.signOut({ scope: 'local' });
+      if (result?.error) throw result.error;
+      await restart();
       set({ status: 'signedOut', email: null });
     },
 
@@ -182,10 +231,12 @@ export async function fetchVersions(kind: Kind, id: string): Promise<VersionRow[
   const { data, error } = await supabase
     .from('record_versions')
     .select('rev,saved_at,data')
+    .eq('user_id', profileId)
     .eq('kind', kind)
     .eq('id', id)
     .order('rev', { ascending: false })
     .limit(20);
   if (error) throw new Error(error.message);
+  if (switching || (await supabase.auth.getSession()).data.session?.user.id !== profileId) return [];
   return (data ?? []).map((r) => ({ rev: r.rev as number, savedAt: r.saved_at as string, data: r.data as Rec }));
 }

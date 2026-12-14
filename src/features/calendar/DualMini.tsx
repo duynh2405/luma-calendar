@@ -16,7 +16,7 @@ import { todayKey } from '@/core/time/zone';
 import { useData } from '@/data/store';
 import { useUi } from './ui-store';
 import { HoverPressable, IconButton, Txt } from '@/ui/primitives';
-import { radius, useTheme } from '@/ui/theme';
+import { radius, TOUCH, useTheme } from '@/ui/theme';
 
 type Mode = 'solar' | 'lunar';
 
@@ -166,7 +166,7 @@ function Grid({
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingLeft: 4 },
   row: { flexDirection: 'row' },
-  cell: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 26 },
-  day: { borderRadius: 13, maxWidth: 30, marginHorizontal: 'auto' } as object,
+  cell: { flex: 1, alignItems: 'center', justifyContent: 'center', height: TOUCH ? 36 : 26 },
+  day: { borderRadius: TOUCH ? 18 : 13, maxWidth: TOUCH ? 36 : 30, marginHorizontal: 'auto' } as object,
   summary: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 6, gap: 1, marginTop: 4 },
 });

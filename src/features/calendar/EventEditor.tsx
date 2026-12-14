@@ -6,19 +6,21 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { useKeyboardInset } from '@/ui/keyboard';
 
 import { dayInfo } from '@/core/lunar/dayinfo';
-import { findConflicts } from '@/core/layout/layout';
+import { conflictsOf } from '@/core/layout/conflicts';
 import { addWallMinutes, draftFromEvent, type EventDraft, eventFieldsFromDraft } from '@/core/model/draft';
 import { type ValidationError, validateEvent } from '@/core/model/validate';
 import type { CalendarEvent } from '@/core/model/types';
-import { asInstance, expandEvents } from '@/core/recurrence/expand';
+import { asInstance } from '@/core/recurrence/expand';
+import { DEFAULT_ALL_DAY_MIN, missedAllOffsets } from '@/core/reminders/reminders';
+import { instantToWall, wallToInstant } from '@/core/time/zone';
 import { diffDays } from '@/core/time/days';
 import { activeCalendars, CALENDAR_COLORS, useData } from '@/data/store';
-import { canChiLine, lunarFullLabel, useLocale, useT } from '@/i18n';
+import { canChiLine, formatShortDate, lunarFullLabel, useLocale, useT } from '@/i18n';
 import type { StringKey } from '@/i18n/strings';
 import { DateInput, TimeInput } from '@/ui/DateTimeInputs';
 import { CalendarIcon } from '@/ui/icons';
 import { Button, Field, IconButton, Toggle, Txt } from '@/ui/primitives';
-import { radius, space, useTheme, withAlpha } from '@/ui/theme';
+import { radius, space, useTheme, withAlpha, TOUCH } from '@/ui/theme';
 
 import { contentOf, isGeneratedOccurrence, requestDelete, safely, toggleInstanceDone } from './actions';
 import { ReminderPicker } from './ReminderPicker';
@@ -77,15 +79,23 @@ function EventEditorForm({ editor }: { editor: NonNullable<EditorState> }) {
 
   const cals = activeCalendars(calendars);
   const fields = eventFieldsFromDraft(draft, tz);
-  const selfKey = occurrence?.instanceKey ?? existing?.id;
-  const conflicts = fields.allDay
-    ? []
-    : findConflicts(
-        expandEvents(events, draft.startDay, draft.endDay, tz).map((i) => ({ ...i, id: i.instanceKey })),
-        fields.start,
-        fields.end,
-        selfKey,
-      ).slice(0, 3);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const missed = missedAllOffsets(
+    Date.parse(fields.allDay ? wallToInstant(fields.start, DEFAULT_ALL_DAY_MIN, tz) : fields.start),
+    draft.reminders ?? [], now, tz, { startMin: settings.quietStart ?? 0, endMin: settings.quietEnd ?? 0 },
+  );
+  const conflicts = conflictsOf(
+    // One occurrence of a series is checked alone; a whole series also against the coming weeks.
+    { ...fields, ...(occurrence ? { recurrence: null } : {}), id: 'draft', createdAt: '', updatedAt: '', deletedAt: null } as CalendarEvent,
+    events,
+    { from: draft.startDay, to: draft.endDay },
+    tz,
+    occurrence ? { instanceKey: occurrence.instanceKey } : { id: existing?.id },
+  );
 
   const update = (patch: Partial<EventDraft>) => {
     setDirty(true);
@@ -159,7 +169,7 @@ function EventEditorForm({ editor }: { editor: NonNullable<EditorState> }) {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingBottom: keyboard }}>
       <View style={[styles.header, { borderBottomColor: t.border }]}>
-        <Txt size="lg" weight="semibold" style={{ flex: 1 }}>
+        <Txt size="lg" weight="semibold" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
           {editor.mode === 'create' ? T('newEvent') : T('editEvent')}
         </Txt>
         {existing ? (
@@ -239,6 +249,9 @@ function EventEditorForm({ editor }: { editor: NonNullable<EditorState> }) {
         )}
 
         <ReminderPicker value={draft.reminders ?? []} onChange={(reminders) => update({ reminders })} />
+        {missed ? (
+          <Txt accessibilityLiveRegion="polite" size="sm" color="warning">{T('missedReminders')}</Txt>
+        ) : null}
 
         {linkedTask ? (
           <View style={[styles.seriesRow, { borderColor: t.border }]}>
@@ -257,11 +270,12 @@ function EventEditorForm({ editor }: { editor: NonNullable<EditorState> }) {
               <Txt size="sm" weight="medium" color="warning">
                 {T('conflictWith')}:
               </Txt>
-              {conflicts.map((c) => (
-                <Txt key={c.id} size="sm" color="warning" numberOfLines={1}>
-                  {eventTimeLabel(c, tz, settings.timeFormat)} · {c.title}
+              {conflicts.slice(0, 3).map((c) => (
+                <Txt key={c.instanceKey} size="sm" color="warning" numberOfLines={1}>
+                  {formatShortDate(locale, instantToWall(c.start, tz).day)} · {eventTimeLabel(c, tz, settings.timeFormat)} · {c.title}
                 </Txt>
               ))}
+              {conflicts.length > 3 ? <Txt size="sm" color="warning">{T('andMore', { n: conflicts.length - 3 })}</Txt> : null}
             </View>
           </View>
         ) : null}
@@ -368,9 +382,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.md,
     paddingHorizontal: 10,
-    height: 30,
+    minHeight: TOUCH ? 40 : 30,
   },
-  swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 2 },
+  swatch: { width: TOUCH ? 36 : 24, height: TOUCH ? 36 : 24, borderRadius: TOUCH ? 18 : 12, borderWidth: 2 },
   iconField: { flexDirection: 'row', gap: 8 },
   footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm, padding: space.md, borderTopWidth: 1 },
 });

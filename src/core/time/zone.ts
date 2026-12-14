@@ -40,8 +40,33 @@ function parts(ms: number, tz: string) {
   return out as { year: number; month: number; day: number; hour: number; minute: number; second: number };
 }
 
+// Intl is by far the slowest thing the views do (thousands of conversions per screen), so the offset
+// is remembered per quarter hour. A quarter hour with a zone change inside it (some zones switched
+// at 00:01 local) is never remembered, and instants before 1973 (local mean time with odd seconds)
+// always ask Intl.
+const CACHE_FROM_MS = Date.UTC(1973, 0, 1);
+const SLOT_MS = 15 * 60_000;
+const MAX_CACHED = 50_000;
+/** null = the offset changes inside this quarter hour: ask Intl for the exact instant. */
+const offsets = new Map<string, Map<number, number | null>>();
+
 /** Offset of `tz` from UTC at instant `ms`, in minutes (e.g. +420 for UTC+7). */
 export function zoneOffsetMinutes(ms: number, tz: string): number {
+  if (!(ms >= CACHE_FROM_MS)) return readOffset(ms, tz); // also NaN: Intl throws as before
+  let slots = offsets.get(tz);
+  const slot = Math.floor(ms / SLOT_MS);
+  let offset = slots?.get(slot);
+  if (offset === undefined) {
+    const atStart = readOffset(slot * SLOT_MS, tz); // throws for an unknown zone, before anything is stored
+    offset = readOffset((slot + 1) * SLOT_MS - 1000, tz) === atStart ? atStart : null;
+    if (!slots) offsets.set(tz, (slots = new Map()));
+    else if (slots.size >= MAX_CACHED) slots.clear();
+    slots.set(slot, offset);
+  }
+  return offset ?? readOffset(ms, tz);
+}
+
+function readOffset(ms: number, tz: string): number {
   const p = parts(ms, tz);
   const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
   return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60000);
@@ -49,8 +74,15 @@ export function zoneOffsetMinutes(ms: number, tz: string): number {
 
 export function instantToWall(iso: string | number, tz: string): WallTime {
   const ms = typeof iso === 'number' ? iso : Date.parse(iso);
-  const p = parts(ms, tz);
-  return { day: dayKey(p.year, p.month, p.day), minutes: p.hour * 60 + p.minute };
+  if (!(ms >= CACHE_FROM_MS)) {
+    const p = parts(ms, tz);
+    return { day: dayKey(p.year, p.month, p.day), minutes: p.hour * 60 + p.minute };
+  }
+  const local = new Date(ms + zoneOffsetMinutes(ms, tz) * 60000);
+  return {
+    day: dayKey(local.getUTCFullYear(), local.getUTCMonth() + 1, local.getUTCDate()),
+    minutes: local.getUTCHours() * 60 + local.getUTCMinutes(),
+  };
 }
 
 /** Wall-clock time in `tz` → UTC ISO string. Handles DST gaps by shifting forward. */

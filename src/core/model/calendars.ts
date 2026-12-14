@@ -24,7 +24,7 @@ export function planCalendarDedupe(
 ): CalendarDedupe | null {
   const groups = new Map<string, Calendar[]>();
   for (const c of calendars) {
-    if (c.deletedAt || c.archivedAt || !AUTO_CALENDAR_NAMES.includes(c.name)) continue;
+    if (c.autoCreated === false || (c.autoCreated == null && c.sortOrder !== 0) || c.deletedAt || c.archivedAt || !AUTO_CALENDAR_NAMES.includes(c.name)) continue;
     const key = `${c.name}|${c.icon}|${c.color}`;
     groups.set(key, [...(groups.get(key) ?? []), c]);
   }
@@ -37,8 +37,22 @@ export function planCalendarDedupe(
     if (group.some((c) => c.isDefault) && !keeper.isDefault) outCalendars.push({ ...keeper, isDefault: true, updatedAt: now });
     for (const d of dupes) {
       moved.set(d.id, keeper.id);
-      outCalendars.push({ ...d, deletedAt: now, isDefault: false, updatedAt: now });
+      outCalendars.push({ ...d, mergedIntoId: keeper.id, deletedAt: now, isDefault: false, updatedAt: now });
     }
+  }
+  // A pull may deliver the parent calendar before its events, even on
+  // different launches. Follow only explicit redirects to a live calendar.
+  const live = new Set(calendars.filter(c => !c.deletedAt).map(c => c.id));
+  const links = new Map(moved);
+  for (const c of calendars) if (c.deletedAt && c.mergedIntoId) links.set(c.id, c.mergedIntoId);
+  for (const [id, first] of links) {
+    const seen = new Set([id]);
+    let target = first;
+    while (links.has(target) && !seen.has(target)) {
+      seen.add(target);
+      target = links.get(target)!;
+    }
+    if (live.has(target) && !seen.has(target)) moved.set(id, target);
   }
   if (!moved.size) return null;
   const outEvents = events
@@ -47,5 +61,6 @@ export function planCalendarDedupe(
   const outTasks = tasks
     .filter((t) => !t.deletedAt && t.calendarId !== null && moved.has(t.calendarId))
     .map((t) => ({ ...t, calendarId: moved.get(t.calendarId!)!, updatedAt: now }));
+  if (!outCalendars.length && !outEvents.length && !outTasks.length) return null;
   return { calendars: outCalendars, events: outEvents, tasks: outTasks };
 }

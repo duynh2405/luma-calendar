@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { customReminderMinutes, type ReminderUnit as Unit } from '@/core/reminders/custom';
 import { useLocale } from '@/i18n';
 import { Button, Segmented, Txt } from '@/ui/primitives';
-import { radius, useTheme, withAlpha } from '@/ui/theme';
+import { radius, TOUCH, useTheme, withAlpha } from '@/ui/theme';
 
 const PRESETS = [0, 10, 30, 60, 1440];
 export function reminderLabel(min: number, vi: boolean): string {
@@ -80,7 +80,7 @@ export function ReminderPicker({ value, onChange }: { value: number[]; onChange:
               placeholder="2"
               placeholderTextColor={t.textFaint}
               accessibilityLabel={vi ? 'Số lượng' : 'Amount'}
-              style={{ width: 72, height: 40, borderWidth: 1, borderColor: t.borderStrong, borderRadius: radius.md, paddingHorizontal: 10, color: t.text }}
+              style={{ width: 72, height: 44, borderWidth: 1, borderColor: t.borderStrong, borderRadius: radius.md, paddingHorizontal: 10, color: t.text }}
             />
             <Segmented
               size="sm"
@@ -107,5 +107,5 @@ export function ReminderPicker({ value, onChange }: { value: number[]; onChange:
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 10, height: 28, justifyContent: 'center' },
+  chip: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 10, minHeight: TOUCH ? 40 : 28, justifyContent: 'center' },
 });

@@ -3,7 +3,7 @@
  * press Enter to save. Ambiguous guesses need a second Enter.
  */
 import { AlertTriangle, Bell, CalendarDays, Clock, Flag, MapPin, Mic, Repeat, Square, Tag, Zap } from 'lucide-react-native';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useRef, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { parseQuickAdd } from '@/core/nlp/quickadd';
@@ -16,8 +16,9 @@ import { activeCalendars, defaultCalendarId, useData } from '@/data/store';
 import { formatShortDate, useLocale, useT } from '@/i18n';
 import type { StringKey } from '@/i18n/strings';
 import { Segmented, Txt } from '@/ui/primitives';
-import { font, radius, text, useTheme, withAlpha } from '@/ui/theme';
+import { font, radius, text, useTheme, withAlpha, TOUCH } from '@/ui/theme';
 
+import { useUi } from '../calendar/ui-store';
 import { safely } from '../calendar/actions';
 import { describeRecurrence } from '../calendar/RecurrencePicker';
 import { useVoice } from './useVoice';
@@ -34,6 +35,10 @@ export function QuickAdd({ autoFocus, onCreated }: { autoFocus?: boolean; onCrea
   const cals = activeCalendars(calendars);
   const today = todayKey(settings.timeZone);
 
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => useUi.subscribe((state, prev) => {
+    if (state.quickAddNonce !== prev.quickAddNonce) inputRef.current?.focus();
+  }), []);
   const voice = useVoice();
   const { parsed, forceTask } = useMemo(() => {
     if (!input.trim()) return { parsed: null, forceTask: false };
@@ -144,6 +149,7 @@ export function QuickAdd({ autoFocus, onCreated }: { autoFocus?: boolean; onCrea
       <View style={styles.inputRow}>
         <Zap size={18} color={t.accent} strokeWidth={2} />
         <TextInput
+          ref={inputRef}
           value={input}
           onChangeText={(v) => {
             setInput(v);
@@ -241,8 +247,8 @@ function humanMinutes(m: number, locale: 'vi' | 'en'): string {
 const styles = StyleSheet.create({
   wrap: { borderWidth: 1, borderRadius: radius.lg, paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  input: { flex: 1, fontFamily: font.regular, fontSize: text.lg, minHeight: 32 },
+  input: { flex: 1, fontFamily: font.regular, fontSize: text.lg, minHeight: TOUCH ? 44 : 32, minWidth: 0 },
   preview: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  mic: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  mic: { width: TOUCH ? 44 : 30, height: TOUCH ? 44 : 30, borderRadius: TOUCH ? 22 : 15, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.sm, paddingHorizontal: 6, height: 22 },
 });

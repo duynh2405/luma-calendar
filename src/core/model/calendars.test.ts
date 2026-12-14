@@ -40,3 +40,16 @@ describe('planCalendarDedupe', () => {
     expect(planCalendarDedupe([own, cal('q', '2026-11-02T00:00:00Z', { color: '#E03131' })], [], [], NOW)).toBeNull();
   });
 });
+
+it('protects a manually created calendar even with matching defaults', () => {
+  expect(planCalendarDedupe([cal('a', NOW), cal('b', NOW, { autoCreated: false })], [], [], NOW)).toBeNull();
+});
+
+it('repairs late pages through chained merges but never revives intentionally deleted calendars', () => {
+  const calendars = [cal('a', NOW), cal('b', NOW, { deletedAt: NOW, mergedIntoId: 'a' }),
+    cal('c', NOW, { deletedAt: NOW, mergedIntoId: 'b' }), cal('d', NOW, { deletedAt: NOW })];
+  const plan = planCalendarDedupe(calendars, [ev('late', 'c'), ev('hidden', 'd')], [task('t', 'b')], NOW)!;
+  expect(plan.events.map(e => [e.id, e.calendarId])).toEqual([['late', 'a']]);
+  expect(plan.tasks[0].calendarId).toBe('a');
+  expect(planCalendarDedupe(calendars, plan.events, plan.tasks, NOW)).toBeNull();
+});

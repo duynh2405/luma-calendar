@@ -3,7 +3,6 @@
  * Update flow: check on start and every 30 min → download in background → popup "Cập nhật ngay / Để sau".
  * "Để sau" shrinks the popup to a small pill that stays on screen; tapping it reopens the popup.
  */
-import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
@@ -13,10 +12,13 @@ import { useLocale } from '@/i18n';
 import { Button, Txt } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
+// Read the number straight from app.json: the copy behind expo-constants can be stale (bundler cache).
+import app from '../../../app.json';
+
 const CHECK_EVERY_MS = 30 * 60_000;
 
 export function versionLabel(): string {
-  const v = Constants.expoConfig?.version ?? '?';
+  const v = app.expo.version;
   if (Platform.OS === 'web' || !Updates.isEnabled) return `v${v}`;
   // Over-the-air bundle id (short) or "gốc" when running the bundle shipped inside the APK.
   const tag = Updates.isEmbeddedLaunch ? 'apk' : (Updates.updateId ?? '').slice(0, 6);
@@ -49,6 +51,7 @@ export function AppInfo() {
   const pending = Updates.isEnabled && isUpdatePending;
 
   return (
+    <>
     <View pointerEvents="box-none" style={{ position: 'absolute', right: 8, left: 8, bottom: phone ? 68 + insets.bottom : 6, alignItems: phone ? 'flex-start' : 'flex-end', gap: 8 }}>
       {pending && !minimized ? (
         <View
@@ -84,7 +87,15 @@ export function AppInfo() {
           <Txt size="sm" weight="semibold" color="accentText">{vi ? 'Có bản mới · cập nhật' : 'Update ready'}</Txt>
         </Pressable>
       ) : null}
-      <Txt size="xs" color="textMuted" selectable>{versionLabel()}</Txt>
     </View>
+    {/* Tiny and faint, in the very corner under everything else; it never takes a tap. */}
+    {(__DEV__ || Updates.channel === 'preview') ? (
+      <View pointerEvents="none" style={{ position: 'absolute', bottom: insets.bottom, left: phone ? 3 : undefined, right: phone ? undefined : 4 }}>
+        <Txt allowFontScaling={false} color="textMuted" style={{ fontSize: 8, lineHeight: 9, opacity: 0.6 }}>
+          {versionLabel()}
+        </Txt>
+      </View>
+    ) : null}
+    </>
   );
 }

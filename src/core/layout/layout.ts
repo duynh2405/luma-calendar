@@ -7,6 +7,21 @@ import type { CalendarEvent } from '../model/types';
 
 const DAY_MIN = 1440;
 
+/** Index only the visible part of each span, including overnight events. */
+export function groupCalendarDays<T extends CalendarEvent>(events: T[], from: DayKey, to: DayKey, tz: string) {
+  const groups = new Map<DayKey, T[]>();
+  for (const event of events) {
+    const { first, last } = eventDayRange(event, tz);
+    const end = minDay(last, to);
+    for (let day = maxDay(first, from); day <= end; day = addDays(day, 1)) {
+      const list = groups.get(day);
+      if (list) list.push(event);
+      else groups.set(day, [event]);
+    }
+  }
+  return groups;
+}
+
 // ---------------------------------------------------------------------------
 // Classification
 // ---------------------------------------------------------------------------
@@ -220,22 +235,4 @@ export function layoutSpanRowVisible(
     });
   }
   return out;
-}
-
-// ---------------------------------------------------------------------------
-// Conflicts
-// ---------------------------------------------------------------------------
-
-/** Timed events overlapping [start, end) — used for conflict warnings. */
-export function findConflicts(
-  events: CalendarEvent[],
-  start: string,
-  end: string,
-  excludeId?: string,
-): CalendarEvent[] {
-  const s = Date.parse(start);
-  const en = Date.parse(end);
-  return events.filter(
-    (e) => !e.allDay && e.id !== excludeId && Date.parse(e.start) < en && Date.parse(e.end) > s,
-  );
 }

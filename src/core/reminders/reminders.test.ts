@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CalendarEvent, Task } from '../model/types';
-import { planReminders, reminderBody, shiftOutOfQuiet } from './reminders';
+import { missedAllOffsets, planReminders, reminderBody, shiftOutOfQuiet } from './reminders';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const base = { calendarId: 'c', description: '', location: '', color: null, createdAt: '', updatedAt: '', deletedAt: null };
@@ -118,4 +118,42 @@ describe('long reminders', () => {
     expect(plan).toHaveLength(1);
     expect(plan[0].fireAt).toBe('2027-01-06T03:00:00.000Z');
   });
+});
+
+it('retains a deferred alert across midnight and coalesces offsets ending together', () => {
+  const input = {
+    events: [ev({ id: 'late', reminders: [0, 30], start: '2026-11-27T16:30:00.000Z', end: '2026-11-27T17:00:00.000Z' })],
+    tasks: [], tz: TZ, quiet: { startMin: 1320, endMin: 420 },
+  };
+  const before = planReminders({ ...input, nowMs: now });
+  const after = planReminders({ ...input, nowMs: Date.parse('2026-11-27T19:00:00Z') });
+  expect(after).toHaveLength(1);
+  expect(after).toEqual(before);
+  expect(after[0].fireAt).toBe('2026-11-28T00:00:00.000Z');
+  expect(reminderBody(after[0], 'vi', TZ)).toContain('Đã bắt đầu');
+  expect(planReminders({ ...input, nowMs: Date.parse(after[0].fireAt) })).toEqual([]);
+});
+
+it('does not drop a task notification after its nominal time during quiet hours', () => {
+  const tasks = [{ id: 't', dueDay: '2026-11-27', dueMin: 1380, status: 'todo', reminders: [0] } as Task];
+  const alerts = planReminders({ events: [], tasks, tz: TZ, nowMs: Date.parse('2026-11-27T19:00:00Z'),
+    quiet: { startMin: 1320, endMin: 420 } });
+  expect(alerts[0].fireAt).toBe('2026-11-28T00:00:00.000Z');
+  expect(alerts[0].overdue).toBeUndefined();
+});
+
+it('merges a morning overdue nudge with a delayed task alarm', () => {
+  const tasks = [{ id: 'x', status: 'todo', dueDay: '2026-11-27', dueMin: 480, reminders: [30] } as Task];
+  const alerts = planReminders({ events: [], tasks, tz: TZ, nowMs: Date.parse('2026-11-27T01:30:00Z'),
+    quiet: { startMin: 420, endMin: 600 } });
+  expect(alerts.filter(p => p.fireAt === '2026-11-27T03:00:00.000Z')).toHaveLength(1);
+});
+
+it('warns only for upcoming events without a remaining alert', () => {
+  const start = now + 3600000;
+  expect(missedAllOffsets(start, [1440], now, TZ)).toBe(true);
+  expect(missedAllOffsets(start, [1440, 0], now, TZ)).toBe(false);
+  expect(missedAllOffsets(start, [], now, TZ)).toBe(false);
+  expect(missedAllOffsets(now, [1440], now, TZ)).toBe(false);
+  expect(missedAllOffsets(start, [120], now, TZ, { startMin: 360, endMin: 510 })).toBe(false);
 });

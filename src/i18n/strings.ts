@@ -1,7 +1,9 @@
 import { EN_M2, VI_M2 } from './strings-m2';
+import { EN_M5, VI_M5 } from './strings-m5';
 
 const vi = {
   ...VI_M2,
+  ...VI_M5,
   appName: 'Luma Calendar',
   today: 'Hôm nay',
   create: 'Tạo',
@@ -56,6 +58,8 @@ const vi = {
   purgeConfirm: 'Xóa vĩnh viễn {n} mục? Thao tác này không thể hoàn tác sau khi rời trang.',
   deletedAt: 'Đã xóa',
   converter: 'Đổi ngày âm – dương',
+  bandMore: 'Hiện hết việc cả ngày',
+  bandLess: 'Thu gọn việc cả ngày',
   solarToLunar: 'Dương → Âm',
   lunarToSolar: 'Âm → Dương',
   leapMonth: 'Tháng nhuận',
@@ -89,7 +93,7 @@ const vi = {
   importJson: 'Nhập dữ liệu (JSON)',
   importDone: 'Đã nhập: {added} mới, {updated} cập nhật, {skipped} bỏ qua, {invalid} không hợp lệ',
   importFailed: 'Không đọc được file sao lưu',
-  dataNote: 'Dữ liệu đang lưu trên trình duyệt này. Hãy xuất file sao lưu định kỳ cho tới khi có đồng bộ (M3).',
+  dataNote: 'Bản sao JSON chứa nội dung lịch và công việc. Hãy lưu tệp ở nơi riêng tư. Dữ liệu nhập vào khi đăng nhập sẽ được đồng bộ.',
   storageError: 'Lỗi lưu dữ liệu: {msg}',
   shortcuts: 'Phím tắt',
   back: 'Quay lại',
@@ -134,6 +138,7 @@ export type StringKey = keyof typeof vi;
 
 const en: Record<StringKey, string> = {
   ...EN_M2,
+  ...EN_M5,
   appName: 'Luma Calendar',
   today: 'Today',
   create: 'Create',
@@ -188,6 +193,8 @@ const en: Record<StringKey, string> = {
   purgeConfirm: 'Permanently delete {n} item(s)? This cannot be undone once you leave the page.',
   deletedAt: 'Deleted',
   converter: 'Lunar ↔ solar converter',
+  bandMore: 'Show all all-day items',
+  bandLess: 'Show fewer all-day items',
   solarToLunar: 'Solar → Lunar',
   lunarToSolar: 'Lunar → Solar',
   leapMonth: 'Leap month',
@@ -220,7 +227,7 @@ const en: Record<StringKey, string> = {
   importJson: 'Import data (JSON)',
   importDone: 'Imported: {added} new, {updated} updated, {skipped} skipped, {invalid} invalid',
   importFailed: 'Could not read the backup file',
-  dataNote: 'Data is stored in this browser. Export a backup regularly until sync is available (M3).',
+  dataNote: 'JSON backups contain calendar and task details. Keep files private. Imports sync when signed in.',
   storageError: 'Could not save data: {msg}',
   shortcuts: 'Keyboard shortcuts',
   back: 'Back',

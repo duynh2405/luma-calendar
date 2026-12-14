@@ -7,7 +7,7 @@
 import { uuidv7 } from '@/core/model/id';
 import { supabase } from '@/sync/supabase';
 
-import { recordStorage } from './storage';
+import { profileId, recordStorage } from './profile';
 import { useData } from './store';
 
 const KEY = 'icsfeeds';
@@ -39,8 +39,10 @@ async function fetchText(url: string): Promise<string> {
   } catch {
     // blocked by CORS or offline: try the proxy
   }
-  if (!supabase) throw new Error('fetch-blocked');
-  const { data, error } = await supabase.functions.invoke('ics-proxy', { body: { url: u } });
+  if (!supabase || !profileId) throw new Error('fetch-blocked');
+  const session = (await supabase.auth.getSession()).data.session;
+  if (session?.user.id !== profileId) throw new Error('fetch-blocked');
+  const { data, error } = await supabase.functions.invoke('ics-proxy', { headers: { Authorization: 'Bearer ' + session.access_token }, body: { url: u } });
   if (error || !data?.text) throw new Error((data as { error?: string } | null)?.error ?? error?.message ?? 'proxy-failed');
   return data.text as string;
 }

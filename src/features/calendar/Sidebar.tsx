@@ -8,10 +8,11 @@ import { useData } from '@/data/store';
 import { useLocale, useT } from '@/i18n';
 import { CalendarIcon } from '@/ui/icons';
 import { Button, Divider, HoverPressable, IconButton, Txt } from '@/ui/primitives';
-import { radius, space, useTheme } from '@/ui/theme';
+import { radius, space, TOUCH, useTheme } from '@/ui/theme';
 
 import { createEventNow, goTo, navItems, type Section } from '../shell/nav';
 import { DualMini } from './DualMini';
+import { SavedViews } from './SavedViews';
 import { webProps } from './shared';
 import { useUi } from './ui-store';
 
@@ -63,7 +64,7 @@ export function Sidebar({ active: section, onNavigate }: { active: Section; onNa
               </HoverPressable>
             );
           })}
-        <NavRow icon={Search} label={`${T('search')}  ·  Ctrl+K`} onPress={() => useUi.getState().setSearch(true)} />
+        <NavRow icon={Search} label={TOUCH ? T('search') : `${T('search')}  ·  Ctrl+K`} onPress={() => useUi.getState().setSearch(true)} />
       </View>
       {cursor ? (
         <DualMini
@@ -103,6 +104,8 @@ export function Sidebar({ active: section, onNavigate }: { active: Section; onNa
         ) : null}
         {showArchived ? archived.map((c) => <CalendarRow key={c.id} cal={c} archived />) : null}
       </View>
+
+      <SavedViews onNavigate={onNavigate} />
 
       <Divider />
       <View style={{ gap: 2 }}>
@@ -195,10 +198,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: 32,
+    minHeight: TOUCH ? 44 : 32,
     paddingLeft: 6,
     borderRadius: radius.md,
   },
   check: { width: 16, height: 16, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  archivedToggle: { paddingVertical: 6, paddingLeft: 6 },
+  archivedToggle: { paddingVertical: 6, paddingLeft: 6, minHeight: TOUCH ? 44 : undefined, justifyContent: 'center' },
 });

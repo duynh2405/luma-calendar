@@ -1,21 +1,30 @@
 import { ChevronRight, Plus } from 'lucide-react-native';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { eventDayRange } from '@/core/layout/layout';
+import { groupCalendarDays } from '@/core/layout/layout';
 import { dayInfo } from '@/core/lunar/dayinfo';
 import { type DayKey, isWeekend, monthGridDays } from '@/core/time/days';
 import { todayKey } from '@/core/time/zone';
-import { eventColor } from '@/data/store';
+import { eventColor, useData } from '@/data/store';
 import { formatLongDate, lunarCellLabel, useLocale, useT, weekdayShort } from '@/i18n';
-import { Button, Txt } from '@/ui/primitives';
+import { Button, Dialog, Field, Txt } from '@/ui/primitives';
 import { useTheme, withAlpha } from '@/ui/theme';
 
-import { type DisplayEvent, openInstance } from './actions';
+import { openInstance, safely } from './actions';
 import { eventTimeLabel, keyOf, newDraft, openCreate, useCalendarData, useDisplayEvents } from './shared';
 import { useUi } from './ui-store';
 
 export function PhoneMonth({ cursor }: { cursor: DayKey }) {
+  const swipe = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) =>
+      g.numberActiveTouches === 1 && Math.abs(g.dx) > 16 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
+    onPanResponderRelease: (_, g) => {
+      if (Math.abs(g.dx) >= 55 && Math.abs(g.dx) > 1.6 * Math.abs(g.dy)) {
+        useUi.getState().step(g.dx < 0 ? 1 : -1);
+      }
+    },
+  }), []);
   const theme = useTheme();
   const locale = useLocale();
   const T = useT();
@@ -24,19 +33,15 @@ export function PhoneMonth({ cursor }: { cursor: DayKey }) {
   const days = useMemo(() => monthGridDays(cursor, settings.weekStart), [cursor, settings.weekStart]);
   const events = useDisplayEvents(days[0], days[41]);
   const start = days[0];
-  const byDay = useMemo(() => {
-    const map = new Map<DayKey, DisplayEvent[]>();
-    for (const item of events) {
-      const range = eventDayRange(item, tz);
-      for (const day of days) {
-        if (day < range.first || day > range.last) continue;
-        const list = map.get(day) ?? [];
-        list.push(item);
-        map.set(day, list);
-      }
-    }
-    return map;
-  }, [events, days, tz]);
+  const end = days[41];
+  const byDay = useMemo(() => groupCalendarDays(events, start, end, tz), [events, start, end, tz]);
+  const [taskTitle, setTaskTitle] = useState<string | null>(null);
+  function saveTask() {
+    const title = taskTitle?.trim();
+    if (!title) return;
+    const id = safely(() => useData.getState().createTask({ title, dueDay: cursor }), 'task-created');
+    if (id) setTaskTitle(null);
+  }
   const visible = settings.showWeekends ? days : days.filter(d => !isWeekend(d));
   const cols = settings.showWeekends ? 7 : 5;
   const selected = [...(byDay.get(cursor) ?? [])].sort((a,b) =>
@@ -51,6 +56,7 @@ export function PhoneMonth({ cursor }: { cursor: DayKey }) {
         ))}
       </View>
     <ScrollView key={start} contentContainerStyle={{ padding: 12, paddingTop: 6, paddingBottom: 100 }}>
+      <View {...swipe.panHandlers}>
       {Array.from({ length: 6 }, (_, row) => (
         <View key={row} style={{ flexDirection: 'row' }}>
           {visible.slice(row * cols, (row + 1) * cols).map(day => {
@@ -65,7 +71,7 @@ export function PhoneMonth({ cursor }: { cursor: DayKey }) {
                 onPress={() => useUi.getState().setCursor(day)}
                 style={({ pressed }) => ({ flex: 1, margin: 1, borderRadius: 14, minHeight: 74, alignItems: 'center',
                   justifyContent: 'flex-start', paddingTop: 6, borderWidth: 1, borderColor: day === today ? theme.accent : 'transparent',
-                  backgroundColor: active ? theme.accent : pressed ? theme.accentSoft : holiday && !otherMonth ? withAlpha(theme.holiday, 0.11) : 'transparent' })}>
+                  opacity: pressed ? 0.72 : 1, backgroundColor: active ? theme.accent : pressed ? theme.accentSoft : holiday && !otherMonth ? withAlpha(theme.holiday, 0.11) : 'transparent' })}>
                 <Txt weight="semibold" tabular style={{ color: active ? theme.accentText : otherMonth ? theme.textMuted : holiday ? theme.holiday : theme.text }}>
                   {Number(day.slice(-2))}
                 </Txt>
@@ -89,6 +95,7 @@ export function PhoneMonth({ cursor }: { cursor: DayKey }) {
           })}
         </View>
       ))}
+      </View>
       <View style={{ marginTop: 12, borderTopWidth: 1, borderColor: theme.border, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${T('openFullDay')}: ${formatLongDate(locale, cursor)}`}
           onPress={() => useUi.getState().setView('day')}
@@ -96,8 +103,23 @@ export function PhoneMonth({ cursor }: { cursor: DayKey }) {
           <Txt size="lg" weight="semibold" style={{ flex: 1 }}>{formatLongDate(locale, cursor)}</Txt>
           <ChevronRight size={20} color={theme.accent} />
         </Pressable>
-        <Button variant="primary" icon={Plus} label={T('addForDay')} onPress={() => openCreate(newDraft(cursor, 9 * 60, 9 * 60 + settings.defaultDurationMin, true))} />
       </View>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+        <Button variant="primary" icon={Plus} label={T('addForDay')} style={{ minHeight: 48, flexGrow: 1 }} onPress={() => setTaskTitle('')} />
+        <Button label={T('newEvent')} style={{ minHeight: 48, flexGrow: 1 }}
+          onPress={() => openCreate(newDraft(cursor, 9 * 60, 9 * 60 + settings.defaultDurationMin))} />
+      </View>
+      {taskTitle !== null ? (
+        <Dialog visible title={T('addForDay')} onClose={() => setTaskTitle(null)} footer={
+          <>
+            <Button label={T('cancel')} onPress={() => setTaskTitle(null)} />
+            <Button variant="primary" label={T('save')} disabled={!taskTitle.trim()} onPress={saveTask} />
+          </>
+        }>
+          <Field autoFocus label={formatLongDate(locale, cursor)} placeholder={T('addTask')}
+            value={taskTitle} onChangeText={setTaskTitle} returnKeyType="done" onSubmitEditing={saveTask} />
+        </Dialog>
+      ) : null}
       {settings.showHolidays && info.holidays.length ? <Txt color="holiday">{info.holidays.map(h => h.name[locale]).join(' · ')}</Txt> : null}
       {!selected.length ? <Txt color="textMuted">{T('noEvents')}</Txt> : null}
       {selected.map(e => (

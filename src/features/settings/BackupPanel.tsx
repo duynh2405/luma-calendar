@@ -31,7 +31,7 @@ export function BackupPanel() {
   async function download(day: string) {
     try {
       const text = await readBackup(day);
-      if (text) await saveTextFile(`luma-calendar-${day}.json`, text);
+      if (text) await saveTextFile(`luma-calendar-${day.replaceAll(':', '-')}.json`, text);
     } catch {
       useUi.getState().showToast(T('backupDownloadFailed'));
     }

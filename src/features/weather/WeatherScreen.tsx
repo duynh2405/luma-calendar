@@ -19,7 +19,7 @@ import { useWeather } from '@/data/weather';
 import { type T, useLocale, useT, weekdayShort } from '@/i18n';
 import type { StringKey } from '@/i18n/strings';
 import { Button, Field, Txt } from '@/ui/primitives';
-import { radius, space, useTheme, withAlpha } from '@/ui/theme';
+import { radius, space, useTheme, withAlpha, TOUCH } from '@/ui/theme';
 
 import { AppShell } from '../shell/AppShell';
 
@@ -305,7 +305,7 @@ function DayRow({ d, today, T }: { d: WeatherDay; today: DayKey; T: T }) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chips: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, minHeight: TOUCH ? 40 : undefined, justifyContent: 'center' },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   results: { borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' },
   result: { paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },

@@ -1,5 +1,4 @@
 import { CalendarClock, Flag, ListChecks, Repeat } from 'lucide-react-native';
-import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Task } from '@/core/model/types';
@@ -14,15 +13,12 @@ import { safely } from '../calendar/actions';
 import { useUi } from '../calendar/ui-store';
 import { SmallCheck } from './TaskPanel';
 
-export function TaskRow({ task, showDate = true }: { task: Task; showDate?: boolean }) {
+export function TaskRow({ task, subtasks, hasBlock, showDate = true }: { task: Task; subtasks: Task[]; hasBlock: boolean; showDate?: boolean }) {
   const t = useTheme();
   const T = useT();
   const locale = useLocale();
   const calendars = useData((s) => s.calendars);
   const settings = useData((s) => s.settings);
-  const tasksMap = useData((s) => s.tasks);
-  const subtasks = useMemo(() => Object.values(tasksMap).filter((x) => x.parentId === task.id && !x.deletedAt), [tasksMap, task.id]);
-  const hasBlock = useData((s) => Object.values(s.events).some((e) => e.taskId === task.id && !e.deletedAt));
   const selected = useUi((s) => s.taskPanel?.id === task.id);
   const today = todayKey(settings.timeZone);
   const done = task.status === 'done';

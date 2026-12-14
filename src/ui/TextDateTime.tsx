@@ -5,7 +5,7 @@
  * Values are exchanged as "YYYY-MM-DD" and "HH:MM".
  */
 import { type ReactNode, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { formatDayKeyVi, parseDateText, parseTimeText } from '@/core/time/parse';
 import { formatMinutes } from '@/core/time/zone';
@@ -41,7 +41,11 @@ function useCommitField(display: string, parse: (s: string) => string | null, on
   return { text, setText, invalid, commit };
 }
 
+/** The boxes have a fixed width, so it follows the phone's "large text" setting. */
+const useTextScale = () => Math.max(1, useWindowDimensions().fontScale);
+
 export function TextTimeInput({ value, onChange, label }: InputProps) {
+  const scale = useTextScale();
   const fmt = useData((s) => s.settings.timeFormat);
   const minutes = Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
   const display = formatMinutes(minutes, fmt);
@@ -62,12 +66,13 @@ export function TextTimeInput({ value, onChange, label }: InputProps) {
       onSubmitEditing={f.commit}
       selectTextOnFocus
       error={f.invalid ? ' ' : null}
-      style={{ width: fmt === '12h' ? 96 : 72, textAlign: 'center' }}
+      style={{ width: (fmt === '12h' ? 96 : 72) * scale, textAlign: 'center' }}
     />
   );
 }
 
 export function TextDateInput({ value, onChange, label, trailing }: InputProps & { trailing?: ReactNode }) {
+  const scale = useTextScale();
   const f = useCommitField(formatDayKeyVi(value), (s) => parseDateText(s, value), onChange);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
@@ -79,7 +84,7 @@ export function TextDateInput({ value, onChange, label, trailing }: InputProps &
         onSubmitEditing={f.commit}
         selectTextOnFocus
         error={f.invalid ? ' ' : null}
-        style={{ width: 112, textAlign: 'center' }}
+        style={{ width: 112 * scale, textAlign: 'center' }}
       />
       {trailing}
     </View>

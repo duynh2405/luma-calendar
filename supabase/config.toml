@@ -1,0 +1,6 @@
+# The push function is called by the database scheduler (no user token) and checks its own secret.
+[functions.push]
+verify_jwt = false
+
+[functions.ics-proxy]
+verify_jwt = true

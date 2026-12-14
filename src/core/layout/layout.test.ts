@@ -4,7 +4,7 @@ import type { AllDayEvent, CalendarEvent, TimedEvent } from '../model/types';
 import { wallToInstant } from '../time/zone';
 import {
   eventDayRange,
-  findConflicts,
+  groupCalendarDays,
   isSpanning,
   layoutDay,
   layoutSpanRow,
@@ -123,10 +123,16 @@ describe('layoutSpanRowVisible (hidden weekends)', () => {
   });
 });
 
-describe('conflicts', () => {
-  it('finds overlapping timed events only', () => {
-    const events = [timed('a', '2026-11-27', 8, 10), timed('b', '2026-11-27', 10, 11), allDay('c', '2026-11-27', '2026-11-28')];
-    const r = findConflicts(events, wallToInstant('2026-11-27', 9 * 60, TZ), wallToInstant('2026-11-27', 10 * 60, TZ));
-    expect(r.map((e) => e.id)).toEqual(['a']);
+describe('calendar day list', () => {
+  it('clips long spans and excludes the exclusive end', () => {
+    const long = allDay('long', '2025-01-01', '2028-01-01');
+    const single = allDay('one', '2026-12-12', '2026-12-13');
+    const groups = groupCalendarDays([long, single], '2026-12-12', '2026-12-13', TZ);
+    expect([...groups.values()]).toEqual([[long, single], [long]]);
+  });
+  it('includes an overnight appointment but excludes a midnight finish', () => {
+    const a = timed('a', '2026-12-11', 22, 0, '2026-12-12');
+    const b = timed('b', '2026-12-11', 23, 1, '2026-12-12');
+    expect(groupCalendarDays([a,b], '2026-12-12', '2026-12-12', TZ).get('2026-12-12')).toEqual([b]);
   });
 });

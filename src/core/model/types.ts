@@ -17,6 +17,10 @@ export interface BaseRecord {
 }
 
 export interface Calendar extends BaseRecord {
+  /** Absent on legacy devices. Only first-run calendars may be auto-merged. */
+  autoCreated?: boolean;
+  /** Redirect late sync pages referencing a merged calendar. */
+  mergedIntoId?: ID;
   name: string;
   color: string;
   icon: string;
@@ -117,7 +121,17 @@ export type WeekStart = 0 | 1 | 6;
 export type TimeFormat = '24h' | '12h';
 export type ThemePref = 'system' | 'light' | 'dark';
 export type Locale = 'vi' | 'en';
-export type ViewMode = 'day' | '3day' | 'week' | 'month' | 'agenda';
+export type ViewMode = 'day' | '3day' | 'week' | 'month' | 'agenda' | 'timeline';
+
+/** A named view: how the calendar is shown and which calendars are on. */
+export interface SavedView {
+  id: ID;
+  name: string;
+  view: ViewMode;
+  /** Days shown by the timeline. */
+  zoom: 14 | 31 | 92;
+  calendarIds: ID[];
+}
 
 export interface Settings {
   /** Last time a synced setting changed (settings sync, last-writer-wins per field). */
@@ -138,4 +152,7 @@ export interface Settings {
   /** Quiet hours for reminders (minutes since midnight, may wrap midnight); equal values = off. */
   quietStart: number;
   quietEnd: number;
+  /** Morning summary time (minutes since midnight); null = off. */
+  digestMin: number | null;
+  savedViews: SavedView[];
 }

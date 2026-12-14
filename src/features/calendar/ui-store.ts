@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 
 import type { EventDraft } from '@/core/model/draft';
+import type { TimelineZoom } from '@/core/layout/timeline';
 import type { ID, ViewMode } from '@/core/model/types';
 import type { EventContent } from '@/core/recurrence/edit';
 import type { EventInstance } from '@/core/recurrence/expand';
@@ -31,6 +32,7 @@ export type ScopePrompt =
 
 interface UiState {
   view: ViewMode;
+  zoom: TimelineZoom;
   cursor: DayKey | null;
   /** Day under the mouse in the main calendar; the left calendars preview it. */
   hoverDay: DayKey | null;
@@ -44,6 +46,7 @@ interface UiState {
   calendarDialog: null | { mode: 'create' } | { mode: 'edit'; id: ID };
   converterOpen: boolean;
   searchOpen: boolean;
+  saveViewOpen: boolean;
   scopePrompt: ScopePrompt | null;
   /** An event/task waiting for the owner to confirm its deletion. */
   confirmDelete: DisplayEvent | null;
@@ -52,6 +55,8 @@ interface UiState {
   toast: Toast | null;
 
   setView(v: ViewMode): void;
+  setZoom(z: TimelineZoom): void;
+  setSaveView(open: boolean): void;
   setCursor(d: DayKey): void;
   step(dir: -1 | 1): void;
   openEditor(e: EditorInput): void;
@@ -73,6 +78,7 @@ let toastSeq = 0;
 
 export const useUi = create<UiState>((set, get) => ({
   view: 'week',
+  zoom: 31,
   cursor: null,
   hoverDay: null,
   setHoverDay: (hoverDay) => set({ hoverDay }),
@@ -83,18 +89,22 @@ export const useUi = create<UiState>((set, get) => ({
   calendarDialog: null,
   converterOpen: false,
   searchOpen: false,
+  saveViewOpen: false,
   scopePrompt: null,
   confirmDelete: null,
   quickAddNonce: 0,
   toast: null,
 
   setView: (view) => set({ view }),
+  setZoom: (zoom) => set({ zoom }),
+  setSaveView: (saveViewOpen) => set({ saveViewOpen }),
   setCursor: (cursor) => set({ cursor }),
   step(dir) {
-    const { view, cursor } = get();
+    const { view, cursor, zoom } = get();
     if (!cursor) return;
-    const n = view === 'day' ? 1 : view === '3day' ? 3 : view === 'week' ? 7 : view === 'agenda' ? 7 : 0;
-    set({ cursor: view === 'month' ? addMonths(cursor, dir) : addDays(cursor, dir * n) });
+    const months = view === 'month' ? 1 : view !== 'timeline' || zoom === 14 ? 0 : zoom === 92 ? 3 : 1;
+    const days = view === 'day' ? 1 : view === '3day' ? 3 : 7;
+    set({ cursor: months ? addMonths(cursor, dir * months) : addDays(cursor, dir * days) });
   },
   openEditor: (e) =>
     set({

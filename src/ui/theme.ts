@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { useData } from '@/data/store';
 
@@ -92,3 +92,6 @@ export const text = {
 } as const;
 
 export const BREAKPOINT = { tablet: 768, desktop: 1100 } as const;
+
+/** Finger input (the app, or a phone / tablet browser): controls grow to about 44px. Mouse desktops keep the compact sizes. */
+export const TOUCH = Platform.OS !== 'web' || (typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches);

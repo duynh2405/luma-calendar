@@ -62,3 +62,12 @@ describe('expandEvents', () => {
     expect(expandEvents([one], '2026-11-03', '2026-11-05', TZ)).toHaveLength(0);
   });
 });
+
+it.each([
+  ['Pacific/Kiritimati', '2026-12-11T10:00:00.000Z', '2026-12-11T11:00:00.000Z'],
+  ['Pacific/Pago_Pago', '2026-12-13T09:00:00.000Z', '2026-12-13T10:00:00.000Z'],
+  ['America/New_York', '2026-10-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z'],
+])('retains overlapping appointments after UTC prefilter in %s', (tz, start, end) => {
+  const event = { ...weekly, recurrence: null, start, end };
+  expect(expandEvents([event], '2026-12-12', '2026-12-12', tz)).toHaveLength(1);
+});

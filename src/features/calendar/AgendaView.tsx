@@ -1,7 +1,7 @@
 /** Agenda / schedule: continuous list of upcoming days that have events. */
 import { X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { dayInfo } from '@/core/lunar/dayinfo';
 import { eventDayRange } from '@/core/layout/layout';
@@ -10,7 +10,7 @@ import { instantToWall, todayKey } from '@/core/time/zone';
 import { eventColor } from '@/data/store';
 import { formatShortDate, lunarFullLabel, useLocale, useT } from '@/i18n';
 import { Button, HoverPressable, Txt } from '@/ui/primitives';
-import { useTheme } from '@/ui/theme';
+import { TOUCH, useTheme } from '@/ui/theme';
 
 import { type DisplayEvent, openInstance, requestDelete } from './actions';
 import { eventTimeLabel, keyOf, useCalendarData, useDisplayEvents } from './shared';
@@ -23,6 +23,8 @@ export function AgendaView({ cursor }: { cursor: DayKey }) {
   const locale = useLocale();
   const { calendars, settings, tz } = useCalendarData();
   const [span, setSpan] = useState(PAGE_DAYS);
+  // Narrow screens: the date goes above its items, otherwise the titles have no room.
+  const narrow = useWindowDimensions().width < 600;
   const events = useDisplayEvents(cursor, addDays(cursor, span - 1));
   const today = todayKey(tz);
 
@@ -45,7 +47,7 @@ export function AgendaView({ cursor }: { cursor: DayKey }) {
   }, [events, cursor, span, tz]);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 4, maxWidth: 820, width: '100%', alignSelf: 'center' }}>
+    <ScrollView contentContainerStyle={{ padding: narrow ? 8 : 16, paddingBottom: narrow ? 96 : 16, gap: 4, maxWidth: 820, width: '100%', alignSelf: 'center' }}>
       {groups.length === 0 ? (
         <Txt color="textMuted" style={{ padding: 24, textAlign: 'center' }}>
           {T('noEvents')}
@@ -54,8 +56,8 @@ export function AgendaView({ cursor }: { cursor: DayKey }) {
       {groups.map(({ day, list }) => {
         const info = dayInfo(day);
         return (
-          <View key={day} style={[styles.group, { borderBottomColor: t.border }]}>
-            <View style={styles.dateCol}>
+          <View key={day} style={[styles.group, { borderBottomColor: t.border }, narrow && styles.groupNarrow]}>
+            <View style={[styles.dateCol, narrow && styles.dateColNarrow]}>
               <Txt weight="semibold" color={day === today ? 'accent' : 'text'}>
                 {formatShortDate(locale, day)}
               </Txt>
@@ -70,16 +72,16 @@ export function AgendaView({ cursor }: { cursor: DayKey }) {
                 </Txt>
               ) : null}
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={[{ gap: 2 }, !narrow && { flex: 1 }]}>
               {list.map((e) => (
+                <View key={keyOf(e)} style={styles.line}>
                 <HoverPressable
-                  key={keyOf(e)}
                   onPress={() => openInstance(e)}
                   style={({ hovered }: { hovered?: boolean }) => [styles.row, hovered && { backgroundColor: t.surfaceHover }]}
                   accessibilityRole="button"
                 >
                   <View style={[styles.dot, { backgroundColor: eventColor(e, calendars) }]} />
-                  <Txt size="sm" color="textMuted" tabular style={{ width: 110 }}>
+                  <Txt size="sm" color="textMuted" tabular style={{ width: narrow ? 92 : 110 }}>
                     {e.task ? T('taskLabel') : e.allDay ? T('allDay') : eventTimeLabel(e, tz, settings.timeFormat)}
                   </Txt>
                   <View style={{ flex: 1 }}>
@@ -97,16 +99,18 @@ export function AgendaView({ cursor }: { cursor: DayKey }) {
                       </Txt>
                     ) : null}
                   </View>
+                </HoverPressable>
                   <Pressable
                     onPress={() => requestDelete(e)}
                     accessibilityRole="button"
-                    accessibilityLabel="Delete"
-                    hitSlop={6}
-                    style={[styles.rowX, { borderColor: t.borderStrong }]}
+                    accessibilityLabel={T('delete')}
+                    style={styles.rowXHit}
                   >
-                    <X size={12} color={t.textMuted} strokeWidth={2.25} />
+                    <View style={[styles.rowX, { borderColor: t.borderStrong }]}>
+                      <X size={12} color={t.textMuted} strokeWidth={2.25} />
+                    </View>
                   </Pressable>
-                </HoverPressable>
+                </View>
               ))}
             </View>
           </View>
@@ -122,7 +126,11 @@ export function AgendaView({ cursor }: { cursor: DayKey }) {
 const styles = StyleSheet.create({
   group: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
   dateCol: { width: 200, gap: 2 },
+  groupNarrow: { flexDirection: 'column', flexWrap: 'nowrap', gap: 6 },
+  dateColNarrow: { width: 'auto', paddingHorizontal: 8 },
+  line: { flexDirection: 'row', alignItems: 'center' },
+  rowXHit: { width: TOUCH ? 44 : 28, height: TOUCH ? 44 : 28, alignItems: 'center', justifyContent: 'center' },
   rowX: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 6 },
+  row: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 6, minHeight: TOUCH ? 44 : undefined },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

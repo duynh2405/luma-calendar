@@ -190,3 +190,66 @@ describe('store', () => {
     expect(st.events[b]).toBeDefined();
   });
 });
+
+describe('storage recovery', () => {
+  it('replays a failed batch before later writes', async () => {
+    const { recordStorage } = await import('./storage');
+    const { flushWrites } = await import('./store');
+    await flushWrites();
+    const spy = vi.spyOn(recordStorage, 'putMany').mockRejectedValueOnce(new Error('full'));
+    const state = useData.getState();
+    const cal = Object.keys(state.calendars)[0];
+    const a = state.createEvent(timed(cal, 'A'));
+    await expect(flushWrites()).rejects.toThrow('full');
+    expect(useData.getState().storageError).toBe('full');
+    const b = state.createEvent(timed(cal, 'B'));
+    await flushWrites();
+    expect(disk.get('evt:' + a)).toMatchObject({ title: 'A' });
+    expect(disk.get('evt:' + b)).toMatchObject({ title: 'B' });
+    expect(useData.getState().storageError).toBeNull();
+    spy.mockRestore();
+  });
+
+  it('never seeds a new calendar after a read failure', async () => {
+    const { recordStorage } = await import('./storage');
+    await flush();
+    const before = structuredClone(disk);
+    const spy = vi.spyOn(recordStorage, 'loadAll').mockRejectedValueOnce(new Error('locked'));
+    useData.setState({ loaded: false });
+    await expect(useData.getState().init()).rejects.toThrow('locked');
+    expect(useData.getState().loaded).toBe(false);
+    expect(disk).toEqual(before);
+    spy.mockRestore();
+    await useData.getState().init();
+    expect(useData.getState().storageError).toBeNull();
+  });
+
+  it('isolates legacy owner, guest, backups and delayed writes', async () => {
+    const profile = await import('./profile');
+    await flush();
+    disk.set('sync:meta', { userId: 'A' });
+    disk.set('backup:today', 'private');
+    await profile.openProfile('A');
+    const old = profile.recordStorage;
+    await profile.openProfile('B');
+    await old.putMany([['evt:1', 'private']]);
+    expect(await profile.recordStorage.loadAll()).toEqual({});
+    await profile.recordStorage.putMany([['evt:1', 'B']]);
+    await profile.openProfile(null);
+    expect(await profile.recordStorage.loadAll()).toEqual({});
+    await profile.openProfile('A');
+    expect(await profile.recordStorage.loadAll()).toMatchObject({ 'evt:1': 'private', 'backup:today': 'private' });
+    disk.clear();
+    await profile.openProfile(null);
+  });
+});
+
+describe('visible lists', () => {
+  it('are reused until the records change', () => {
+    const calendars = {};
+    const events = {};
+    expect(visibleEvents(calendars, events)).toBe(visibleEvents(calendars, events));
+    expect(visibleEvents(calendars, { ...events })).not.toBe(visibleEvents(calendars, events));
+    expect(visibleEvents({ ...calendars }, events)).not.toBe(visibleEvents(calendars, events));
+  });
+});

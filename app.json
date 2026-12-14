@@ -2,24 +2,23 @@
   "expo": {
     "name": "Luma Calendar",
     "slug": "luma-calendar",
-    "version": "0.2.0",
+    "version": "0.5.0",
     "runtimeVersion": {
       "policy": "appVersion"
     },
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/brand/luma-1024.png",
     "scheme": "lumacalendar",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/brand/luma-1024.png",
       "bundleIdentifier": "com.luma.calendar"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#38459B",
+        "foregroundImage": "./assets/brand/foreground.png",
+        "monochromeImage": "./assets/brand/monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.luma.calendar",
@@ -32,23 +31,42 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/brand/luma-64.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#3B5BDB",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#38459B",
+          "image": "./assets/brand/splash.png",
+          "imageWidth": 116
         }
       ],
       "expo-sqlite",
       [
         "expo-notifications",
         {
+          "icon": "./assets/brand/monochrome.png",
           "color": "#4A5BB5"
+        }
+      ],
+      "expo-status-bar",
+      "./plugins/with-widget-refresh",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "UpcomingWidget",
+              "displayName": "Luma: Sắp tới",
+              "description": "Lịch và công việc sắp tới",
+              "android": {
+                "initialLayout": "./src/widget/UpcomingWidget.tsx"
+              }
+            }
+          ]
         }
       ]
     ],

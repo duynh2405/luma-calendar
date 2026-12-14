@@ -6,7 +6,7 @@
 import { Plus } from 'lucide-react-native';
 import { useIsFocused } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { asInstance } from '@/core/recurrence/expand';
@@ -14,27 +14,26 @@ import { todayKey } from '@/core/time/zone';
 import { useData } from '@/data/store';
 import { useT } from '@/i18n';
 import { Txt } from '@/ui/primitives';
-import { BREAKPOINT, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 
 import { deleteInstance, performUndo, safely } from '../calendar/actions';
 import { CalendarDialog } from '../calendar/CalendarDialog';
 import { ConfirmDeleteDialog } from '../calendar/ConfirmDeleteDialog';
 import { ConverterDialog } from '../calendar/ConverterDialog';
 import { EventEditor } from '../calendar/EventEditor';
+import { SaveViewDialog } from '../calendar/SavedViews';
 import { ScopeDialog } from '../calendar/ScopeDialog';
 import { Sidebar } from '../calendar/Sidebar';
 import { Toast } from '../calendar/Toast';
 import { useUi } from '../calendar/ui-store';
 import { SearchDialog } from '../search/SearchDialog';
 import { TaskPanel } from '../tasks/TaskPanel';
+import { useLayout } from './layout';
 import { createEventNow, goTo, navItems, type Section } from './nav';
 
 export { createEventNow, goTo, navItems, type Section } from './nav';
 
-export function useLayout() {
-  const { width } = useWindowDimensions();
-  return { isDesktop: width >= BREAKPOINT.desktop, isTablet: width >= BREAKPOINT.tablet };
-}
+export { useLayout };
 
 export function AppShell({ active, children, onCreate }: { active: Section; children: ReactNode; onCreate?: () => void }) {
   const t = useTheme();
@@ -64,7 +63,8 @@ export function AppShell({ active, children, onCreate }: { active: Section; chil
   const create = onCreate ?? createEventNow;
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+    // Sides: the notch of a phone held sideways. Bottom: only without the tab bar, which handles it itself.
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: isTablet ? insets.bottom : 0 }}>
       <View style={{ flex: 1, flexDirection: 'row' }}>
         {isTablet ? (
           <View style={[styles.sidebar, { borderRightColor: t.border, width: isDesktop ? 264 : 232 }]}>
@@ -104,11 +104,11 @@ export function AppShell({ active, children, onCreate }: { active: Section; chil
           )}
           <BottomTabs active={active} />
           <Modal visible={!!panel} animationType="slide" onRequestClose={() => (editor ? ui.closeEditor() : ui.openTask(null))}>
-            <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.bg }}>{panel}</View>
+            <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: t.bg }}>{panel}</View>
           </Modal>
           <Modal visible={drawerOpen} transparent animationType="fade" onRequestClose={() => ui.setDrawer(false)}>
             <View style={{ flex: 1, flexDirection: 'row' }}>
-              <View style={[styles.drawer, { backgroundColor: t.bg, paddingTop: insets.top }]}>
+              <View style={[styles.drawer, { backgroundColor: t.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
                 <Sidebar active={active} onNavigate={() => ui.setDrawer(false)} />
               </View>
               <Pressable style={{ flex: 1, backgroundColor: t.overlay }} onPress={() => ui.setDrawer(false)} />
@@ -122,7 +122,8 @@ export function AppShell({ active, children, onCreate }: { active: Section; chil
       <ScopeDialog />
       <ConfirmDeleteDialog />
       <SearchDialog />
-      <Toast />
+      <SaveViewDialog />
+      <Toast bottom={isTablet ? 24 : 84 + insets.bottom} />
     </View>
   );
 }
@@ -140,12 +141,12 @@ function BottomTabs({ active }: { active: Section }) {
             key={key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            onPress={() => goTo(key)}
-            style={styles.tab}
+            onPress={() => { if (!on) goTo(key); }}
+            style={({ pressed }) => [styles.tab, pressed && { backgroundColor: t.accentSoft, borderRadius: 12 }]}
           >
             <Icon size={20} color={on ? t.accent : t.textMuted} strokeWidth={on ? 2.25 : 1.75} />
-            <Txt size="xs" weight={on ? 'semibold' : 'medium'} color={on ? 'accent' : 'textMuted'}>
-              {label}
+            <Txt numberOfLines={1} size="xs" weight={on ? 'semibold' : 'medium'} color={on ? 'accent' : 'textMuted'}>
+              {key === 'upcoming' ? T('upcoming') : label}
             </Txt>
           </Pressable>
         );
@@ -164,7 +165,7 @@ function useKeyboardShortcuts(active: Section) {
       const ui = useUi.getState();
       const target = e.target as HTMLElement | null;
       const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
-      const dialogOpen = ui.calendarDialog || ui.converterOpen || ui.scopePrompt || ui.confirmDelete || ui.searchOpen;
+      const dialogOpen = ui.calendarDialog || ui.converterOpen || ui.scopePrompt || ui.confirmDelete || ui.searchOpen || ui.saveViewOpen;
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) {
         e.preventDefault();
@@ -208,8 +209,9 @@ function useKeyboardShortcuts(active: Section) {
         case 'w':
         case 'm':
         case 'a':
+        case 'l':
           if (!calendarKeys) return;
-          ui.setView(({ d: 'day', x: '3day', w: 'week', m: 'month', a: 'agenda' } as const)[e.key]);
+          ui.setView(({ d: 'day', x: '3day', w: 'week', m: 'month', a: 'agenda', l: 'timeline' } as const)[e.key]);
           break;
         case 'j':
         case 'n':

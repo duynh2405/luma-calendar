@@ -19,9 +19,12 @@ import {
   type TextStyle,
   View,
   type ViewStyle,
+  useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { font, radius, space, text, type Theme, useTheme } from './theme';
+import { useKeyboardInset } from './keyboard';
+import { font, radius, space, text, type Theme, TOUCH, useTheme } from './theme';
 
 // --- Text ---------------------------------------------------------------------
 
@@ -72,7 +75,8 @@ export function Button({ label, icon: Icon, variant = 'secondary', size = 'md', 
     danger: { bg: t.bg, fg: t.danger, border: t.borderStrong, hover: t.dangerSoft },
   };
   const p = { ...palette[variant], ...(fg ? { fg } : {}) };
-  const h = size === 'sm' ? 30 : 36;
+  // Icon-only buttons are always a full finger target; small text buttons may be a little lower.
+  const h = TOUCH ? (label && size === 'sm' ? 40 : 44) : size === 'sm' ? 30 : 36;
   return (
     <Pressable
       accessibilityRole="button"
@@ -95,7 +99,7 @@ export function Button({ label, icon: Icon, variant = 'secondary', size = 'md', 
     >
       {Icon ? <Icon size={size === 'sm' ? 16 : 18} color={p.fg} strokeWidth={1.75} /> : null}
       {label ? (
-        <Txt size={size === 'sm' ? 'sm' : 'md'} weight="medium" color={p.fg} numberOfLines={1}>
+        <Txt size={size === 'sm' ? 'sm' : 'md'} weight="medium" color={p.fg} numberOfLines={1} style={{ flexShrink: 1 }}>
           {label}
         </Txt>
       ) : null}
@@ -136,7 +140,7 @@ export const Field = forwardRef<ComponentRef<typeof TextInput>, FieldProps>(func
             backgroundColor: t.bg,
             fontFamily: large ? font.semibold : font.regular,
             fontSize: large ? text.xl : text.md,
-            minHeight: large ? 44 : 36,
+            minHeight: large || TOUCH ? 44 : 36,
           },
           rest.multiline && { minHeight: 80, paddingTop: 8, textAlignVertical: 'top' },
           Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
@@ -175,11 +179,14 @@ export function Segmented<T extends string | number>({
   options,
   onChange,
   size = 'md',
+  compact,
 }: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
   size?: 'sm' | 'md';
+  /** Narrower segments, so that many options fit a phone's width. */
+  compact?: boolean;
 }) {
   const t = useTheme();
   return (
@@ -194,7 +201,8 @@ export function Segmented<T extends string | number>({
             onPress={() => onChange(o.value)}
             style={[
               styles.segment,
-              { height: size === 'sm' ? 26 : 30 },
+              { minHeight: TOUCH ? 40 : size === 'sm' ? 26 : 30, minWidth: TOUCH && !compact ? 40 : undefined },
+              compact && { paddingHorizontal: 4 },
               active && { backgroundColor: t.bg, shadowColor: t.shadow, shadowOpacity: 1, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
             ]}
           >
@@ -226,10 +234,14 @@ export function Dialog({
   width?: number;
 }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
+  const window = useWindowDimensions();
+  const room = { paddingTop: insets.top + space.lg, paddingBottom: (keyboard || insets.bottom) + space.lg };
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: t.overlay }]} onPress={onClose} accessibilityLabel="close" />
-      <View style={styles.dialogWrap} pointerEvents="box-none">
+      <View style={[styles.dialogWrap, room]} pointerEvents="box-none">
         <View
           accessibilityRole={Platform.OS === 'web' ? ('dialog' as never) : undefined}
           style={[styles.dialog, { backgroundColor: t.bg, borderColor: t.border, maxWidth: width, shadowColor: t.shadow }]}
@@ -239,7 +251,7 @@ export function Dialog({
               {title}
             </Txt>
           </View>
-          <ScrollView style={{ maxHeight: 560 }} contentContainerStyle={{ padding: space.lg, gap: space.md }}>
+          <ScrollView style={{ flexShrink: 1, maxHeight: Math.min(560, window.height) }} contentContainerStyle={{ padding: space.lg, gap: space.md }} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
           {footer ? <View style={[styles.dialogFooter, { borderTopColor: t.border }]}>{footer}</View> : null}
@@ -256,6 +268,7 @@ export function Divider() {
 
 const styles = StyleSheet.create({
   button: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -268,14 +281,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: 10,
   },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 12 },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 12, minHeight: TOUCH ? 44 : undefined },
   track: { width: 36, height: 20, borderRadius: 10, padding: 2 },
   thumb: { width: 16, height: 16, borderRadius: 8 },
-  segmented: { flexDirection: 'row', borderRadius: radius.md, padding: 2, gap: 2 },
+  segmented: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: radius.md, padding: 2, gap: 2 },
   segment: { paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
   dialogWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg },
   dialog: {
     width: '100%',
+    maxHeight: '100%',
     borderRadius: radius.lg,
     borderWidth: 1,
     shadowOpacity: 1,

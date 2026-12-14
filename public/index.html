@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Web shell. web.output is "single", so this template is used (src/app/+html.tsx would be ignored). -->
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit=cover lets the app read the iPhone safe-area insets (notch, home indicator). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>Luma Calendar</title>
+    <meta name="description" content="Lịch và công việc, có âm lịch Việt Nam" />
+    <meta name="theme-color" content="#FDFCFA" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Luma" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <style id="expo-reset">
+      html, body { height: 100%; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+      body { margin: 0; overflow: hidden; background: #FDFCFA; }
+      #root { display: flex; height: 100%; flex: 1; }
+      /* iOS Safari zooms the page in when a field smaller than 16px gets focus. */
+      @supports (-webkit-touch-callout: none) {
+        input, textarea, select { font-size: 16px !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Hãy bật JavaScript để dùng Luma Calendar.</noscript>
+    <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+        addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(function () {});
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -28,14 +28,22 @@ export function seriesStartDay(e: CalendarEvent): DayKey {
 
 /** Build the occurrence of `master` on `day` (same wall time and duration). */
 export function occurrenceOn(master: CalendarEvent, day: DayKey): CalendarEvent {
+  return occurrenceBuilder(master)(day);
+}
+
+/** The parts every occurrence shares are read from the master once, not once per day. */
+function occurrenceBuilder(master: CalendarEvent): (day: DayKey) => CalendarEvent {
   if (master.allDay) {
     const span = diffDays(master.end, master.start);
-    return { ...master, start: day, end: addDays(day, span) } as AllDayEvent;
+    return (day) => ({ ...master, start: day, end: addDays(day, span) }) as AllDayEvent;
   }
-  const s = instantToWall(master.start, master.timeZone);
-  const start = wallToInstant(day, s.minutes, master.timeZone);
-  const end = new Date(Date.parse(start) + (Date.parse(master.end) - Date.parse(master.start))).toISOString();
-  return { ...master, start, end } as TimedEvent;
+  const { minutes } = instantToWall(master.start, master.timeZone);
+  const length = Date.parse(master.end) - Date.parse(master.start);
+  return (day) => {
+    const start = wallToInstant(day, minutes, master.timeZone);
+    const end = new Date(Date.parse(start) + length).toISOString();
+    return { ...master, start, end } as TimedEvent;
+  };
 }
 
 /**
@@ -44,6 +52,10 @@ export function occurrenceOn(master: CalendarEvent, day: DayKey): CalendarEvent 
  */
 export function expandEvents(events: CalendarEvent[], from: DayKey, to: DayKey, tz: string): EventInstance[] {
   const out: EventInstance[] = [];
+  // A full UTC day on either side covers all IANA offsets. Only nearby
+  // appointments need the exact (and more expensive) local-day conversion.
+  const earliest = Date.parse(from + 'T00:00:00Z') - 86_400_000;
+  const latest = Date.parse(to + 'T00:00:00Z') + 2 * 86_400_000;
   // Live overrides per master: their days replace generated occurrences.
   const overridden = new Map<ID, Set<DayKey>>();
   for (const e of events) {
@@ -55,21 +67,26 @@ export function expandEvents(events: CalendarEvent[], from: DayKey, to: DayKey, 
   }
   for (const e of events) {
     if (!e.recurrence) {
+      if (e.allDay ? e.start > to || e.end <= from : Date.parse(e.start) >= latest || Date.parse(e.end) < earliest) continue;
       const r = eventDayRange(e, tz);
       if (r.last >= from && r.first <= to) out.push(asInstance(e));
       continue;
     }
     // Margin: an occurrence that starts before `from` can still overlap it (multi-day / time zone).
-    const span = Math.max(0, diffDays(eventDayRange(e, e.timeZone ?? tz).last, eventDayRange(e, e.timeZone ?? tz).first));
+    const range = eventDayRange(e, e.timeZone ?? tz);
+    const span = Math.max(0, diffDays(range.last, range.first));
     const days = occurrenceDays(seriesStartDay(e), e.recurrence, addDays(from, -span - 1), addDays(to, 1));
     const skip = new Set([...(e.exdates ?? []), ...(overridden.get(e.id) ?? [])]);
+    if (!days.length) continue;
+    const build = occurrenceBuilder(e);
     for (const day of days) {
       if (skip.has(day)) continue;
-      const occ = occurrenceOn(e, day);
+      const occ = build(day);
       const r = eventDayRange(occ, tz);
       if (r.last < from || r.first > to) continue;
       // "Done" belongs to one occurrence (its override), never to the whole series.
-      out.push({ ...occ, doneAt: null, instanceKey: `${e.id}@${day}`, masterId: e.id, occurrenceDay: day });
+      // `occ` is a fresh copy of the master, so it is completed in place rather than copied again.
+      out.push(Object.assign(occ, { doneAt: null, instanceKey: `${e.id}@${day}`, masterId: e.id, occurrenceDay: day }));
     }
   }
   return out;

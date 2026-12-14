@@ -47,3 +47,6 @@ example
 
 # local env (public keys only, but keep per-machine)
 .env
+
+# temporary browser profiles from local testing
+prof-*/

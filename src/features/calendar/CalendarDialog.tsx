@@ -5,7 +5,7 @@ import { CALENDAR_COLORS, useData } from '@/data/store';
 import { useT } from '@/i18n';
 import { CALENDAR_ICONS } from '@/ui/icons';
 import { Button, Dialog, Field, Txt } from '@/ui/primitives';
-import { radius, useTheme, withAlpha } from '@/ui/theme';
+import { radius, useTheme, withAlpha, TOUCH } from '@/ui/theme';
 
 import { safely } from './actions';
 import { useUi } from './ui-store';
@@ -151,6 +151,6 @@ function CalendarForm({ editId }: { editId: string | null }) {
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 2 },
-  iconBox: { width: 36, height: 36, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  swatch: { width: TOUCH ? 40 : 28, height: TOUCH ? 40 : 28, borderRadius: TOUCH ? 20 : 14, borderWidth: 2 },
+  iconBox: { width: TOUCH ? 44 : 36, height: TOUCH ? 44 : 36, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

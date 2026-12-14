@@ -57,3 +57,27 @@ describe('time zones', () => {
     expect(formatMinutes(13 * 60 + 30, '12h')).toBe('1:30 PM');
   });
 });
+
+describe('remembered zone offsets', () => {
+  it('give the same wall time as Intl, also around zone changes', () => {
+    // [zone, UTC instant of a change]; St Johns and Goose Bay switched at 00:01 local.
+    const changes: [string, string][] = [
+      ['America/New_York', '2026-03-08T07:00:00Z'],
+      ['Australia/Lord_Howe', '2026-04-04T15:00:00Z'],
+      ['America/St_Johns', '2010-03-14T03:31:00Z'],
+      ['America/Goose_Bay', '1987-04-05T04:01:00Z'],
+      ['Asia/Kathmandu', '1986-01-01T00:00:00Z'],
+      ['Asia/Ho_Chi_Minh', '1975-06-12T16:00:00Z'],
+      ['Asia/Ho_Chi_Minh', '1950-01-01T00:00:00Z'],
+    ];
+    for (const [tz, at] of changes) {
+      const f = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'short' });
+      for (let min = -20; min <= 20; min++) {
+        const ms = Date.parse(at) + min * 60_000 + 500;
+        const wall = instantToWall(ms, tz);
+        const hhmm = `${String(Math.floor(wall.minutes / 60)).padStart(2, '0')}:${String(wall.minutes % 60).padStart(2, '0')}`;
+        expect(`${wall.day} ${hhmm}`, `${tz} ${new Date(ms).toISOString()}`).toBe(f.format(ms));
+      }
+    }
+  });
+});

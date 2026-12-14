@@ -8,7 +8,7 @@ import { radius, useTheme } from '@/ui/theme';
 import { performUndo } from './actions';
 import { useUi } from './ui-store';
 
-export function Toast() {
+export function Toast({ bottom = 24 }: { bottom?: number }) {
   const t = useTheme();
   const T = useT();
   const toast = useUi((s) => s.toast);
@@ -21,7 +21,7 @@ export function Toast() {
 
   if (!toast) return null;
   return (
-    <View pointerEvents="box-none" style={styles.wrap}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
       <View
         accessibilityLiveRegion="polite"
         style={[styles.toast, { backgroundColor: t.scheme === 'dark' ? t.surfaceAlt : '#1F2025', shadowColor: t.shadow }]}
@@ -47,7 +47,7 @@ export function Toast() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center' },
+  wrap: { position: 'absolute', left: 12, right: 12, alignItems: 'center' },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     paddingRight: 6,
     minHeight: 44,
     borderRadius: radius.lg,
-    maxWidth: 520,
+    maxWidth: '100%',
     shadowOpacity: 1,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },

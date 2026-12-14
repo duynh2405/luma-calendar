@@ -13,7 +13,7 @@ import type { RecordStorage } from './storage-types';
 export const recordStorage: RecordStorage = {
   async loadAll() {
     const keys = await Storage.getAllKeys();
-    const pairs = await Storage.multiGet(keys);
+    const pairs = await Storage.multiGet(keys.filter(k => !k.startsWith('sb-')));
     const out: Record<string, unknown> = {};
     for (const [k, v] of pairs) {
       if (v != null) out[k] = JSON.parse(v);

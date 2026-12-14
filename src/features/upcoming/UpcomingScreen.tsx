@@ -8,9 +8,10 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { dayInfo } from '@/core/lunar/dayinfo';
 import { eventDayRange } from '@/core/layout/layout';
+import { pickNextAppointment } from '@/core/time/remaining';
 import { taskProgress } from '@/core/tasks/tasks';
 import { addDays, type DayKey, diffDays } from '@/core/time/days';
-import { instantToWall, todayKey } from '@/core/time/zone';
+import { formatMinutes, instantToWall, todayKey } from '@/core/time/zone';
 import { eventColor } from '@/data/store';
 import { formatLongDate, lunarCellLabel, useLocale, weekdayShort } from '@/i18n';
 import { Button, Segmented, Txt } from '@/ui/primitives';
@@ -21,7 +22,7 @@ import { eventTimeLabel, keyOf, newDraft, openCreate, useCalendarData, useDispla
 import { useUi } from '../calendar/ui-store';
 import { QuickAdd } from '../quickadd/QuickAdd';
 import { UpcomingExtras } from './UpcomingExtras';
-import { AppShell } from '../shell/AppShell';
+import { AppShell, goTo } from '../shell/AppShell';
 
 export function UpcomingScreen() {
   return (
@@ -46,30 +47,37 @@ function UpcomingContent() {
   const locale = useLocale();
   const vi = locale === 'vi';
   const { settings, tz } = useCalendarData();
-  const cursor = useUi((s) => s.cursor) as DayKey;
+  const viewed = useUi((s) => s.cursor) as DayKey;
+  const [fromCalendar, setFromCalendar] = useState(false);
   const nowMs = useNowMs();
   const today = todayKey(tz);
+  const cursor = fromCalendar ? viewed : today;
   const [count, setCount] = useState<3 | 5>(5);
 
   const window = useDisplayEvents(cursor, addDays(cursor, 120));
+  const next = useMemo(() => cursor === today
+    ? pickNextAppointment(window, nowMs, e => !!e.task || !!e.doneAt)
+    : null, [cursor, today, window, nowMs]);
   const jobs = useMemo(() => {
     const startKey = (e: DisplayEvent) => {
       const first = eventDayRange(e, tz).first;
       const day = first < cursor ? cursor : first;
       return day + String(e.allDay || e.task ? 0 : Math.max(0, instantToWall(e.start, tz).minutes) + 1).padStart(5, '0');
     };
-    return window
+    const ordered = window
       .filter((e) => {
+        if (e === next) return false;
         if (e.task ? e.task.status === 'done' : !!e.doneAt) return false;
         // Viewing today: hide timed events that already ended.
         return !(cursor === today && !e.allDay && !e.task && Date.parse(e.end) <= nowMs);
       })
-      .sort((a, b) => startKey(a).localeCompare(startKey(b)))
-      .slice(0, count);
-  }, [window, cursor, today, count, nowMs, tz]);
+      .map(item => ({ item, key: startKey(item) }))
+      .sort((a, b) => a.key.localeCompare(b.key));
+    return ordered.slice(0, count).map(entry => entry.item);
+  }, [window, cursor, today, count, nowMs, tz, next]);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.lg, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
+    <ScrollView contentContainerStyle={{ padding: space.xl, paddingBottom: 112, gap: space.lg, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
       <View style={{ gap: 2 }}>
         <Txt size="xl" weight="semibold">
           {vi ? 'Công việc sắp tới' : 'Upcoming jobs'}
@@ -82,12 +90,13 @@ function UpcomingContent() {
 
       <QuickAdd autoFocus={false} />
 
+      {cursor === today ? <UpcomingExtras today={today} nowMs={nowMs} next={next} /> : null}
+      <Button label={vi ? 'Xem danh sách công việc' : 'View task lists'} onPress={() => goTo('tasks')} />
+
       <View style={styles.bar}>
         <Segmented
           size="sm"
           value={count}
-      <UpcomingExtras today={today} nowMs={nowMs} />
-
           onChange={setCount}
           options={[
             { value: 3, label: vi ? '3 việc' : '3 jobs' },
@@ -95,18 +104,18 @@ function UpcomingContent() {
           ]}
         />
         <View style={{ flex: 1 }} />
-        {cursor !== today ? (
-          <Button size="sm" label={vi ? 'Từ hôm nay' : 'From today'} onPress={() => useUi.getState().setCursor(today)} />
+        {viewed !== today ? (
+          <Button size="sm" label={fromCalendar ? (vi ? 'Hôm nay' : 'Today') : (vi ? 'Ngày đã chọn' : 'Selected day')} onPress={() => setFromCalendar(!fromCalendar)} />
         ) : null}
         <Button
           size="sm"
           icon={Plus}
-          label={vi ? 'Thêm việc' : 'Add'}
-          onPress={() => openCreate(newDraft(cursor, 9 * 60, 9 * 60 + settings.defaultDurationMin, true))}
+          label={vi ? 'Sự kiện mới' : 'New event'}
+          onPress={() => openCreate(newDraft(cursor, 9 * 60, 9 * 60 + settings.defaultDurationMin))}
         />
       </View>
 
-      {jobs.length === 0 ? (
+      {jobs.length === 0 && !next ? (
         <View style={[styles.empty, { borderColor: t.border }]}>
           <Txt color="textMuted">{vi ? 'Không có việc nào sắp tới.' : 'Nothing coming up.'}</Txt>
         </View>
@@ -170,7 +179,7 @@ function JobCard({ job: e, cursor, today }: { job: DisplayEvent; cursor: DayKey;
         <View style={styles.meta}>
           <Clock size={13} color={t.textMuted} strokeWidth={1.75} />
           <Txt size="sm" color="textMuted">
-            {task ? (task.dueMin !== null ? eventTimeLabel(e, tz, settings.timeFormat).split(' – ')[0] : vi ? 'Hạn trong ngày' : 'Due that day') : e.allDay ? (vi ? 'Cả ngày' : 'All day') : eventTimeLabel(e, tz, settings.timeFormat)}
+            {task ? (task.dueMin !== null ? formatMinutes(task.dueMin, settings.timeFormat) : vi ? 'Hạn trong ngày' : 'Due that day') : e.allDay ? (vi ? 'Cả ngày' : 'All day') : eventTimeLabel(e, tz, settings.timeFormat)}
           </Txt>
           <Txt size="sm" color={away <= 0 ? 'accent' : 'textFaint'} weight="medium">
             · {when}
@@ -212,7 +221,7 @@ function JobCard({ job: e, cursor, today }: { job: DisplayEvent; cursor: DayKey;
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.lg, padding: 28, alignItems: 'center' },
   card: { flexDirection: 'row', gap: 14, padding: 12, borderWidth: 1, borderRadius: radius.lg, alignItems: 'flex-start' },
   date: { width: 56, borderRadius: radius.md, alignItems: 'center', paddingVertical: 6 },

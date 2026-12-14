@@ -15,7 +15,7 @@ import type { StringKey } from '@/i18n/strings';
 import { DateInput, TimeInput } from '@/ui/DateTimeInputs';
 import { CalendarIcon } from '@/ui/icons';
 import { Button, Field, IconButton, Segmented, Txt } from '@/ui/primitives';
-import { radius, space, useTheme, withAlpha } from '@/ui/theme';
+import { radius, space, useTheme, withAlpha, TOUCH } from '@/ui/theme';
 
 import { safely } from '../calendar/actions';
 import { RecurrencePicker } from '../calendar/RecurrencePicker';
@@ -84,9 +84,11 @@ function TaskForm({ task }: { task: Task }) {
           accessibilityState={{ checked: done }}
           accessibilityLabel={T('st.done')}
           onPress={() => safely(() => useData.getState().toggleTaskDone(task.id), done ? 'task-reopened' : 'task-completed')}
-          style={[styles.bigCheck, { borderColor: t.accent, backgroundColor: done ? t.accent : 'transparent' }]}
+          style={styles.bigCheckHit}
         >
-          {done ? <Check size={14} color={t.accentText} strokeWidth={3} /> : null}
+          <View style={[styles.bigCheck, { borderColor: t.accent, backgroundColor: done ? t.accent : 'transparent' }]}>
+            {done ? <Check size={14} color={t.accentText} strokeWidth={3} /> : null}
+          </View>
         </Pressable>
         <Txt size="lg" weight="semibold" style={{ flex: 1 }} numberOfLines={1}>
           {parent ? `${parent.title} › ` : ''}
@@ -373,9 +375,11 @@ export function SmallCheck({ checked, onPress, color }: { checked: boolean; onPr
       hitSlop={8}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
-      style={[styles.smallCheck, { borderColor: c, backgroundColor: checked ? c : 'transparent' }]}
+      style={styles.checkHit}
     >
-      {checked ? <Check size={11} color="#fff" strokeWidth={3} /> : null}
+      <View style={[styles.smallCheck, { borderColor: c, backgroundColor: checked ? c : 'transparent' }]}>
+        {checked ? <Check size={11} color="#fff" strokeWidth={3} /> : null}
+      </View>
     </Pressable>
   );
 }
@@ -384,13 +388,15 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: space.lg, paddingRight: space.sm, height: 52, borderBottomWidth: 1 },
   bigCheck: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 10, height: 30 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 10, minHeight: TOUCH ? 40 : 30 },
   dateGrid: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   label: { width: 80 },
   progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3 },
   strike: { textDecorationLine: 'line-through' },
+  bigCheckHit: TOUCH ? { padding: 11, margin: -11 } : {},
+  checkHit: TOUCH ? { padding: 11, margin: -11 } : {},
   smallCheck: { width: 18, height: 18, borderRadius: 5, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   block: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.md, padding: 8 },
 });

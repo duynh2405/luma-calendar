@@ -4,7 +4,7 @@
  * data loader. Restoring merges by updatedAt like a JSON import, so it never overwrites newer edits.
  */
 import { useData } from './store';
-import { recordStorage } from './storage';
+import { recordStorage } from './profile';
 
 const KEEP = 7;
 const PREFIX = 'backup:';

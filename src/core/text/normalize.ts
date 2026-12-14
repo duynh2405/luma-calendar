@@ -12,11 +12,24 @@ function foldChar(ch: string): string {
   return base.toLowerCase();
 }
 
+/** Each distinct character is folded once: search runs this over every record on every key press. */
+const folded1 = new Map<string, string>();
+
+function folded1Char(ch: string): string {
+  let out = folded1.get(ch);
+  if (out === undefined) {
+    const base = foldChar(ch);
+    out = base.length === 1 ? base : ch.toLowerCase();
+    folded1.set(ch, out);
+  }
+  return out;
+}
+
 /** Same length as the (NFC) input; each character folded. */
 export function foldChars(input: string): { original: string; folded: string } {
   const original = input.normalize('NFC');
   let folded = '';
-  for (const ch of original) folded += foldChar(ch).length === 1 ? foldChar(ch) : ch.toLowerCase();
+  for (const ch of original) folded += folded1Char(ch);
   // Characters outside the BMP take 2 code units; keep lengths aligned.
   if (folded.length !== original.length) return { original, folded: original.toLowerCase() };
   return { original, folded };

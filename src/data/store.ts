@@ -15,7 +15,7 @@ import { planCalendarDedupe } from '@/core/model/calendars';
 import { completeTask, reopenTask } from '@/core/tasks/tasks';
 import { DEFAULT_TIME_ZONE, todayKey } from '@/core/time/zone';
 
-import { recordStorage } from './storage';
+import { recordStorage } from './profile';
 import { KEY, SCHEMA_VERSION } from './storage-types';
 
 /** Settings shared across devices; locale, theme and time zone stay per device. */
@@ -31,6 +31,8 @@ export const SYNCED_SETTINGS = [
   'defaultDurationMin',
   'quietStart',
   'quietEnd',
+  'digestMin',
+  'savedViews',
 ] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -48,6 +50,8 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultDurationMin: 60,
   quietStart: 0,
   quietEnd: 0,
+  digestMin: null,
+  savedViews: [],
 };
 
 export const CALENDAR_COLORS = [
@@ -94,11 +98,13 @@ interface DataState {
   init(): Promise<void>;
   updateSettings(patch: Partial<Settings>): void;
 
-  createCalendar(input: Pick<Calendar, 'name' | 'color' | 'icon'>): ID;
+  createCalendar(input: Pick<Calendar, 'name' | 'color' | 'icon' | 'autoCreated'>): ID;
   updateCalendar(id: ID, patch: Partial<Pick<Calendar, 'name' | 'color' | 'icon' | 'visible'>>): void;
   setDefaultCalendar(id: ID): void;
   moveCalendar(id: ID, direction: -1 | 1): void;
   showOnlyCalendar(id: ID): void;
+  /** Show exactly these calendars (saved views). */
+  showCalendars(ids: ID[]): void;
   setArchived(id: ID, archived: boolean): void;
   deleteCalendar(id: ID): void;
   restoreCalendar(id: ID): void;
@@ -131,7 +137,29 @@ interface DataState {
   importBackup(text: string): MergeResult['stats'];
 }
 
-let writeQueue: Promise<void> = Promise.resolve();
+const pending: { puts: [string, unknown][]; removes: string[] }[] = [];
+let writing: Promise<void> | undefined;
+
+export function flushWrites(): Promise<void> {
+  if (writing) return writing;
+  writing = Promise.resolve().then(async () => {
+    try {
+      while (pending.length) {
+        const batch = pending[0];
+        await recordStorage.putMany(batch.puts);
+        await recordStorage.removeMany(batch.removes);
+        pending.shift();
+      }
+      if (useData.getState().storageError) useData.setState({ storageError: null });
+    } catch (err) {
+      useData.setState({ storageError: err instanceof Error ? err.message : String(err) });
+      throw err;
+    } finally {
+      writing = undefined;
+    }
+  });
+  return writing;
+}
 
 const PREFIX = { cal: 'calendars', evt: 'events', task: 'tasks' } as const;
 type Table = (typeof PREFIX)[keyof typeof PREFIX];
@@ -172,15 +200,8 @@ export const useData = create<DataState>((set, get) => {
   }
 
   function persist(puts: [string, unknown][], removes: string[]) {
-    writeQueue = writeQueue
-      .then(async () => {
-        await recordStorage.putMany(puts);
-        await recordStorage.removeMany(removes);
-        if (get().storageError) set({ storageError: null });
-      })
-      .catch((err: unknown) => {
-        set({ storageError: err instanceof Error ? err.message : String(err) });
-      });
+    pending.push({ puts, removes });
+    void flushWrites().catch(() => { /* surfaced by the root layout */ });
   }
 
   function touch<T extends AnyRecord>(r: T, patch: Partial<T>): T {
@@ -231,6 +252,7 @@ export const useData = create<DataState>((set, get) => {
         raw = await recordStorage.loadAll();
       } catch (err) {
         set({ storageError: err instanceof Error ? err.message : String(err) });
+        throw err;
       }
       const data = { calendars: {} as Record<ID, Calendar>, events: {} as Record<ID, CalendarEvent>, tasks: {} as Record<ID, Task> };
       for (const [k, v] of Object.entries(raw)) {
@@ -249,7 +271,7 @@ export const useData = create<DataState>((set, get) => {
       // The app now opens on the month view; the old default ("week") moves to it once, and the change syncs.
       const moveToMonth = settings.defaultView === 'week';
       if (moveToMonth) settings.defaultView = 'month';
-      set({ ...data, settings, loaded: true });
+      set({ ...data, settings, loaded: true, storageError: null });
       if (moveToMonth) get().updateSettings({ defaultView: 'month' });
 
       const meta = raw[KEY.meta] as { schema?: number; createdAt?: string } | undefined;
@@ -260,6 +282,7 @@ export const useData = create<DataState>((set, get) => {
       // A calendar is needed to hold events. Created once, user can rename/delete it.
       if (Object.keys(data.calendars).length === 0) {
         const id = get().createCalendar({
+          autoCreated: true,
           name: settings.locale === 'vi' ? 'Lịch của tôi' : 'My calendar',
           color: CALENDAR_COLORS[0],
           icon: 'calendar',
@@ -267,6 +290,7 @@ export const useData = create<DataState>((set, get) => {
         get().setDefaultCalendar(id);
         set({ undoStack: [] });
       }
+      get().dedupeCalendars();
       void recordStorage.requestPersistence();
     },
 
@@ -283,9 +307,9 @@ export const useData = create<DataState>((set, get) => {
       const id = uuidv7();
       const now = nowIso();
       const maxOrder = Math.max(-1, ...Object.values(get().calendars).map((c) => c.sortOrder));
-      get().dedupeCalendars();
       const cal: Calendar = {
         id,
+        autoCreated: input.autoCreated ?? false,
         name: input.name.trim(),
         color: input.color,
         icon: input.icon,
@@ -332,9 +356,13 @@ export const useData = create<DataState>((set, get) => {
     },
 
     showOnlyCalendar(id) {
+      get().showCalendars([id]);
+    },
+
+    showCalendars(ids) {
       const changed = sortedCalendars()
-        .filter((c) => c.visible !== (c.id === id))
-        .map((c) => touch(c, { visible: c.id === id }));
+        .filter((c) => !c.deletedAt && c.visible !== ids.includes(c.id))
+        .map((c) => touch(c, { visible: ids.includes(c.id) }));
       if (changed.length) commit(null, { calendars: changed });
     },
 
@@ -604,6 +632,12 @@ export const useData = create<DataState>((set, get) => {
       return entry.label;
     },
 
+    dedupeCalendars() {
+      const s = get();
+      const plan = planCalendarDedupe(Object.values(s.calendars), Object.values(s.events), Object.values(s.tasks), nowIso());
+      if (plan) commit(null, plan);
+    },
+
     applyRemote(changes) {
       const s = get();
       const next = { calendars: { ...s.calendars }, events: { ...s.events }, tasks: { ...s.tasks } };
@@ -620,12 +654,6 @@ export const useData = create<DataState>((set, get) => {
         next.tasks[t.id] = t;
         puts.push([KEY.task(t.id), t]);
       }
-    dedupeCalendars() {
-      const s = get();
-      const plan = planCalendarDedupe(Object.values(s.calendars), Object.values(s.events), Object.values(s.tasks), nowIso());
-      if (plan) commit(null, plan);
-    },
-
       let settings = s.settings;
       if (changes.settings) {
         const patch: Record<string, unknown> = { updatedAt: changes.settings.updatedAt };
@@ -636,6 +664,7 @@ export const useData = create<DataState>((set, get) => {
       if (!puts.length) return;
       set({ ...next, settings });
       persist(puts, []);
+      get().dedupeCalendars();
     },
 
     exportBackup() {
@@ -652,7 +681,6 @@ export const useData = create<DataState>((set, get) => {
       }
       return result.stats;
     },
-      get().dedupeCalendars();
   };
 });
 
@@ -675,15 +703,31 @@ function calendarShown(calendars: Record<ID, Calendar>, id: ID | null): boolean 
   return !!c && c.visible && !c.deletedAt && !c.archivedAt;
 }
 
-/** Events that should be displayed: not deleted, in a visible, active calendar. */
-export function visibleEvents(calendars: Record<ID, Calendar>, events: Record<ID, CalendarEvent>): CalendarEvent[] {
-  return Object.values(events).filter((e) => !e.deletedAt && calendarShown(calendars, e.calendarId));
+/**
+ * Every bar on screen asks for the visible lists, so the last answer per pair of records is kept.
+ * The store never changes a record map in place (a change makes a new one), and callers only read
+ * the returned array.
+ */
+function perRecords<R extends object, T>(build: (calendars: Record<ID, Calendar>, records: R) => T) {
+  const cache = new WeakMap<R, WeakMap<object, T>>();
+  return (calendars: Record<ID, Calendar>, records: R): T => {
+    let byCalendars = cache.get(records);
+    if (!byCalendars) cache.set(records, (byCalendars = new WeakMap()));
+    let out = byCalendars.get(calendars);
+    if (out === undefined) byCalendars.set(calendars, (out = build(calendars, records)));
+    return out;
+  };
 }
 
+/** Events that should be displayed: not deleted, in a visible, active calendar. */
+export const visibleEvents = perRecords((calendars, events: Record<ID, CalendarEvent>) =>
+  Object.values(events).filter((e) => !e.deletedAt && calendarShown(calendars, e.calendarId)),
+);
+
 /** Tasks not deleted whose category is shown (tasks without a category are always shown). */
-export function visibleTasks(calendars: Record<ID, Calendar>, tasks: Record<ID, Task>): Task[] {
-  return Object.values(tasks).filter((t) => !t.deletedAt && calendarShown(calendars, t.calendarId));
-}
+export const visibleTasks = perRecords((calendars, tasks: Record<ID, Task>) =>
+  Object.values(tasks).filter((t) => !t.deletedAt && calendarShown(calendars, t.calendarId)),
+);
 
 export function eventColor(e: CalendarEvent, calendars: Record<ID, Calendar>): string {
   return e.color ?? calendars[e.calendarId]?.color ?? CALENDAR_COLORS[0];

@@ -13,7 +13,7 @@ const TZ = 'Asia/Ho_Chi_Minh';
 export const DEMO_SETTINGS: Settings = {
   locale: 'vi', theme: 'light', timeZone: TZ, weekStart: 1, timeFormat: '24h',
   workStart: 5 * 60, workEnd: 23 * 60, showWeekends: true, showLunar: true, showHolidays: true,
-  defaultView: 'month', defaultDurationMin: 60, quietStart: 0, quietEnd: 0,
+  defaultView: 'month', defaultDurationMin: 60, quietStart: 0, quietEnd: 0, digestMin: null, savedViews: [],
 };
 
 function id(n: number): string {

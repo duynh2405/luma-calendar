@@ -118,11 +118,30 @@ export function sunLongitudeDegrees(dayNumber: number, tz = VN_TIMEZONE_OFFSET):
 }
 
 function getNewMoonDay(k: number, tz: number): number {
-  return INT(newMoon(k) + 0.5 + tz / 24);
+  // Lunar repeats ask for the same new moons thousands of times; the trigonometry is remembered.
+  const key = tz === VN_TIMEZONE_OFFSET ? k : null;
+  let day = key === null ? undefined : newMoonDays.get(key);
+  if (day === undefined) {
+    day = INT(newMoon(k) + 0.5 + tz / 24);
+    if (key !== null) newMoonDays.set(key, day);
+  }
+  return day;
 }
+
+/** One number per lunar month actually visited (about 12 per year). */
+const newMoonDays = new Map<number, number>();
 
 /** Julian day of the start of lunar month 11 of year yy (the month with the winter solstice). */
 function getLunarMonth11(yy: number, tz: number): number {
+  if (tz !== VN_TIMEZONE_OFFSET) return findLunarMonth11(yy, tz);
+  let start = month11.get(yy);
+  if (start === undefined) month11.set(yy, (start = findLunarMonth11(yy, tz)));
+  return start;
+}
+
+const month11 = new Map<number, number>();
+
+function findLunarMonth11(yy: number, tz: number): number {
   const off = jdFromDate(31, 12, yy) - 2415021;
   const k = INT(off / 29.530588853);
   let nm = getNewMoonDay(k, tz);
@@ -135,6 +154,15 @@ function getLunarMonth11(yy: number, tz: number): number {
 
 /** Offset (in months after month 11 starting at a11) of the leap month. */
 function getLeapMonthOffset(a11: number, tz: number): number {
+  if (tz !== VN_TIMEZONE_OFFSET) return findLeapMonthOffset(a11, tz);
+  let off = leapOffsets.get(a11);
+  if (off === undefined) leapOffsets.set(a11, (off = findLeapMonthOffset(a11, tz)));
+  return off;
+}
+
+const leapOffsets = new Map<number, number>();
+
+function findLeapMonthOffset(a11: number, tz: number): number {
   const k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5);
   let last: number;
   let i = 1;
