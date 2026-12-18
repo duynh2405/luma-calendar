@@ -3,20 +3,13 @@
 Nguồn: `src/ui/theme.ts`, `src/ui/primitives.tsx`.
 
 ## Nguyên tắc
-Tối giản, mật độ thông tin vừa phải, một màu nhấn, đường kẻ mảnh thay cho đổ bóng, bo góc nhỏ (4–8px),
-không gradient, không emoji làm icon. Icon: Lucide, nét 1.75.
+Tối giản, mật độ thông tin vừa phải, một màu nhấn (chàm), nền kem ấm, đường kẻ mảnh, bo góc nhỏ ở khung (5–12px) và bo tròn hẳn ở viên sự kiện.
+Không gradient, không emoji làm icon. Chiều sâu chỉ bằng bóng nhẹ hai tầng (`elevation()` ở `primitives.tsx`: hộp thoại, nút chính, ô đang chọn, sự kiện đang chọn).
+Chuyển động chỉ trên web, 150 ms (`motion()`), tự tắt khi hệ thống bật "giảm chuyển động". Icon: Lucide, nét 1.75.
 
-## Màu (light / dark)
-| Token | Light | Dark | Dùng cho |
-|---|---|---|---|
-| bg | #FFFFFF | #101114 | nền |
-| surfaceAlt | #EFEFF2 | #1F2025 | hover, segmented |
-| border | #E6E6EA | #2A2B31 | đường kẻ |
-| text / textMuted / textFaint | #16171B / #62646E / #9A9CA6 | #ECECEF / #A0A2AB / #6C6E78 | chữ |
-| accent | #3B5BDB | #7C93FF | nút chính, hôm nay |
-| nowLine | #E5484D | #FF6369 | vạch giờ hiện tại |
-| holiday | #C2410C | #FB923C | ngày lễ, mùng 1, rằm |
-| danger / warning | #D92D20 / #B54708 | #FF6B5E / #F5A524 | xóa / trùng giờ |
+## Màu
+Nguồn duy nhất: `src/ui/tokens.ts` (light/dark). `src/ui/tokens.test.ts` bắt buộc chữ chính ≥ 7:1, chữ phụ / âm lịch / ngày lễ ≥ 4.5:1 trên mọi nền (bg, surface, weekendTint, accentSoft, cellToday), ở cả hai chế độ.
+Nhóm token: nền (`bg`, `surface`, `surfaceAlt`, `weekendTint`, `cellToday`), đường kẻ (`border`, `borderStrong`), chữ (`text`, `textMuted`, `textFaint`), nhấn (`accent`, `accentSoft`, `accentText`), trạng thái (`danger`, `warning`, `nowLine`), lịch (`holiday`, `lunar`), bóng (`shadow`, `shadowSm`, `shadowMd`).
 
 16 màu lịch: `CALENDAR_COLORS` trong `src/data/store.ts`. Sự kiện: nền tô màu lịch ở độ trong 16% (dark 26%) + vạch trái 3px.
 
