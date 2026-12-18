@@ -22,7 +22,7 @@ import { pointFrom, type Pt, rectOf, usePointerDrag } from './use-pointer-drag';
 import { useUi } from './ui-store';
 
 const BAR_H = 22;
-const CELL_HEADER_WIDE = 26;
+const CELL_HEADER_WIDE = 30;
 /** Phone: two stacked lines (solar number, lunar date) because a cell is only ~50dp wide. */
 const CELL_HEADER_COMPACT = 42;
 const COMPACT_BELOW = 600;
@@ -36,7 +36,9 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
   const editor = useUi((s) => s.editor);
   const taskPanel = useUi((s) => s.taskPanel);
   const gridRef = useRef<ComponentRef<typeof View>>(null);
-  const compact = useWindowDimensions().width < COMPACT_BELOW;
+  const winW = useWindowDimensions().width;
+  const compact = winW < COMPACT_BELOW;
+  const wide = winW >= 1500;
   const CELL_HEADER = compact ? CELL_HEADER_COMPACT : CELL_HEADER_WIDE;
   const [rowHeight, setRowHeight] = useState(100);
   const [hoverDay, setHoverDay] = useState<DayKey | null>(null);
@@ -154,7 +156,8 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
                     style={[
                       styles.cell,
                       { borderLeftColor: t.border },
-                      !inMonth && { backgroundColor: t.weekendTint },
+                      (!inMonth || isWeekend(d)) && { backgroundColor: t.weekendTint },
+                      isToday && !isSelected && { backgroundColor: t.cellToday },
                       isSelected && { backgroundColor: t.accentSoft, borderTopColor: t.accent, borderTopWidth: 2 },
                     ]}
                     onPointerDown={isWeb ? ((e: RNPointerEvent) => beginCellPress(e, { day: d })) : undefined}
@@ -185,6 +188,7 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
                         onPointerDown={(e: { stopPropagation: () => void }) => e.stopPropagation()}
                         style={[
                           styles.dateBadge,
+                          compact && { minWidth: 22, height: 22, borderRadius: 11 },
                           isToday && { backgroundColor: t.accent },
                           isSelected && { borderWidth: 2, borderColor: t.accent },
                         ]}
@@ -192,9 +196,9 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
                         accessibilityLabel={`${T('viewDay')} ${d}`}
                       >
                         <Txt
-                          size="sm"
+                          size={compact ? 'sm' : 'md'}
                           weight={isToday ? 'bold' : 'semibold'}
-                          color={isToday ? 'accentText' : inMonth ? 'text' : 'textFaint'}
+                          color={isToday ? 'accentText' : !inMonth ? 'textFaint' : holiday ? 'holiday' : 'text'}
                           tabular
                         >
                           {`${Number(d.slice(8))}/${parseDayKey(d).m}`}
@@ -202,13 +206,13 @@ export function MonthView({ cursor }: { cursor: DayKey }) {
                       </Pressable>
                       {compact ? null : holiday ? (
                         <Txt size="xs" color="holiday" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
-                          {holiday.icon} {holiday.name[locale]}
+                          {wide ? `${holiday.icon} ${holiday.name[locale]}` : holiday.icon}
                         </Txt>
                       ) : (
                         <View style={{ flex: 1 }} />
                       )}
                       {settings.showLunar ? (
-                        <Txt size="xs" color={info.isLunarMarker || (compact && holiday) ? 'holiday' : 'lunar'} tabular numberOfLines={1}>
+                        <Txt size="xs" weight={info.isLunarMarker ? 'medium' : 'regular'} color={info.isLunarMarker || (compact && holiday) ? 'holiday' : 'lunar'} tabular numberOfLines={1}>
                           {`${info.lunar.day}/${info.lunar.month}${info.lunar.leap ? 'N' : ''}${compact ? '' : ` ${vi ? 'ÂL' : 'LN'}`}`}
                         </Txt>
                       ) : null}
@@ -280,7 +284,7 @@ const styles = StyleSheet.create({
   cell: { flex: 1, borderLeftWidth: 1, minWidth: 0 },
   cellHeaderCompact: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 0 },
   cellHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
-  dateBadge: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  dateBadge: { minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   plusWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   plus: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   more: { position: 'absolute', left: 6, height: BAR_H, justifyContent: 'center' },
