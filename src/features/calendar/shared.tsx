@@ -11,7 +11,7 @@ import { addDays, type DayKey } from '@/core/time/days';
 import { instantToWall, formatMinutes } from '@/core/time/zone';
 import { defaultCalendarId, eventColor, taskColor, useData, visibleEvents, visibleTasks } from '@/data/store';
 import { radius, useTheme, withAlpha } from '@/ui/theme';
-import { Txt } from '@/ui/primitives';
+import { elevation, motion, Txt } from '@/ui/primitives';
 
 import { type DisplayEvent, requestDelete } from './actions';
 import { useUi } from './ui-store';
@@ -150,12 +150,14 @@ export function EventBar({
         {
           backgroundColor: withAlpha(color, alpha),
           opacity: ghost ? 0.55 : done && !task ? 0.6 : 1,
-          borderTopLeftRadius: continuesBefore ? 0 : radius.md,
-          borderBottomLeftRadius: continuesBefore ? 0 : radius.md,
-          borderTopRightRadius: continuesAfter ? 0 : radius.md,
-          borderBottomRightRadius: continuesAfter ? 0 : radius.md,
+          borderTopLeftRadius: continuesBefore ? 0 : radius.lg,
+          borderBottomLeftRadius: continuesBefore ? 0 : radius.lg,
+          borderTopRightRadius: continuesAfter ? 0 : radius.lg,
+          borderBottomRightRadius: continuesAfter ? 0 : radius.lg,
         },
         selected && ({ outlineColor: color, outlineWidth: 1, outlineStyle: 'solid' } as object),
+        selected && elevation(t, 'sm'),
+        motion(),
       ]}
     >
       {task ? (

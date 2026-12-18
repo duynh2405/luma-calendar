@@ -26,6 +26,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardInset } from './keyboard';
 import { font, radius, space, text, type Theme, TOUCH, useTheme } from './theme';
 
+// --- Elevation & motion --------------------------------------------------------
+
+/** Soft shadow per level: web uses a two-layer box-shadow, iOS shadow*, Android elevation. */
+export function elevation(t: Theme, level: 'sm' | 'md' | 'lg'): ViewStyle {
+  const spec = {
+    sm: { y: 1, blur: 3, color: t.shadowSm, android: 1 },
+    md: { y: 3, blur: 10, color: t.shadowMd, android: 3 },
+    lg: { y: 8, blur: 24, color: t.shadowMd, android: 8 },
+  }[level];
+  if (Platform.OS === 'web') {
+    return { boxShadow: `0 1px 2px ${t.shadowSm}, 0 ${spec.y}px ${spec.blur}px ${spec.color}` } as ViewStyle;
+  }
+  return { shadowColor: spec.color, shadowOpacity: 1, shadowRadius: spec.blur / 2, shadowOffset: { width: 0, height: spec.y }, elevation: spec.android };
+}
+
+const REDUCED_MOTION =
+  Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Short web-only transition (150 ms); nothing on native or when the user asks for reduced motion. */
+export function motion(): ViewStyle {
+  if (Platform.OS !== 'web' || REDUCED_MOTION) return {};
+  return { transitionProperty: 'background-color, border-color, box-shadow, opacity, transform', transitionDuration: '150ms' } as ViewStyle;
+}
+
 // --- Text ---------------------------------------------------------------------
 
 type Weight = 'regular' | 'medium' | 'semibold' | 'bold';
@@ -93,7 +117,10 @@ export function Button({ label, icon: Icon, variant = 'secondary', size = 'md', 
           backgroundColor: hovered || pressed ? p.hover : p.bg,
           borderColor: p.border,
           opacity: disabled ? 0.45 : pressed && variant === 'primary' ? 0.88 : 1,
+          transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
         },
+        variant === 'primary' && !disabled ? elevation(t, 'sm') : null,
+        motion(),
         style,
       ]}
     >
@@ -167,8 +194,8 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
       style={styles.toggleRow}
     >
       <Txt style={{ flex: 1 }}>{label}</Txt>
-      <View style={[styles.track, { backgroundColor: value ? t.accent : t.borderStrong }]}>
-        <View style={[styles.thumb, { transform: [{ translateX: value ? 16 : 0 }], backgroundColor: '#fff' }]} />
+      <View style={[styles.track, { backgroundColor: value ? t.accent : t.borderStrong }, motion()]}>
+        <View style={[styles.thumb, { transform: [{ translateX: value ? 16 : 0 }], backgroundColor: '#fff' }, motion()]} />
       </View>
     </Pressable>
   );
@@ -203,7 +230,8 @@ export function Segmented<T extends string | number>({
               styles.segment,
               { minHeight: TOUCH ? 40 : size === 'sm' ? 26 : 30, minWidth: TOUCH && !compact ? 40 : undefined },
               compact && { paddingHorizontal: 4 },
-              active && { backgroundColor: t.bg, shadowColor: t.shadow, shadowOpacity: 1, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
+              active && [{ backgroundColor: t.bg }, elevation(t, 'sm')],
+              motion(),
             ]}
           >
             <Txt size="sm" weight={active ? 'semibold' : 'medium'} color={active ? 'text' : 'textMuted'} numberOfLines={1}>
@@ -244,7 +272,7 @@ export function Dialog({
       <View style={[styles.dialogWrap, room]} pointerEvents="box-none">
         <View
           accessibilityRole={Platform.OS === 'web' ? ('dialog' as never) : undefined}
-          style={[styles.dialog, { backgroundColor: t.bg, borderColor: t.border, maxWidth: width, shadowColor: t.shadow }]}
+          style={[styles.dialog, { backgroundColor: t.bg, borderColor: t.border, maxWidth: width }, elevation(t, 'lg')]}
         >
           <View style={[styles.dialogHeader, { borderBottomColor: t.border }]}>
             <Txt size="lg" weight="semibold">
@@ -292,9 +320,6 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     borderRadius: radius.lg,
     borderWidth: 1,
-    shadowOpacity: 1,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 8 },
     overflow: 'hidden',
   },
   dialogHeader: { paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: 1 },
