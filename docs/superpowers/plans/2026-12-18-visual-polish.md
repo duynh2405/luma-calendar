@@ -70,11 +70,11 @@
 - Consumes: `cellToday`, `weekendTint`, `holiday`, `lunar` (Task 1).
 
 - [ ] **Step 1: Số ngày dương** `size="md"` (14), `weight="semibold"` (cả light/dark); `dateBadge` 22 → 26 px (`minWidth`/`height`/`borderRadius`), `CELL_HEADER_WIDE` 26 → 30. Chế độ `compact` giữ cỡ cũ (ô ~50dp).
-- [ ] **Step 2: Âm lịch** `size="xs"`, `color="lunar"` (đã tăng tương phản ở Task 1); chữ "ÂL"/"LN" bỏ ở ô rộng nhỏ hơn 110px? — Không: giữ nguyên chuỗi, chỉ giảm độ đậm (`weight="regular"`).
+- [ ] **Step 2: Âm lịch** `size="xs"`, `color="lunar"` (đã tăng tương phản ở Task 1); giữ nguyên chuỗi "ÂL"/"LN", chỉ giảm độ đậm (`weight="regular"`).
 - [ ] **Step 3: Nền ô** — ô hôm nay: `backgroundColor: t.cellToday` (nhẹ hơn `accentSoft` đang dùng cho ô chọn); ô chọn giữ `accentSoft` + vạch trên 2px; cột cuối tuần (khi trong tháng) dùng `weekendTint`; ngày lễ: số ngày màu `holiday`.
-- [ ] **Step 2b: `BAR_H`** 22 → 24 để khớp `EventBar` mới; `maxLanes` tự tính lại.
-- [ ] **Step 6: Kiểm** `npm test && npm run typecheck && npm run lint`; mở web rộng + thu cửa sổ <600px (chế độ `compact`) + chế độ tối: số ngày không tràn, "+N" không đè viên sự kiện, tên dài bị cắt một dòng.
-- [ ] **Step 7: Commit** `style: month grid hierarchy and today cell`.
+- [ ] **Step 4: `BAR_H`** 22 → 24 để khớp `EventBar` mới; `maxLanes` tự tính lại.
+- [ ] **Step 5: Kiểm** `npm test && npm run typecheck && npm run lint`; mở web rộng + thu cửa sổ <600px (chế độ `compact`) + chế độ tối: số ngày không tràn, "+N" không đè viên sự kiện, tên dài bị cắt một dòng.
+- [ ] **Step 6: Commit** `style: month grid hierarchy and today cell`.
 
 ### Task 4: Trạng thái trống
 
