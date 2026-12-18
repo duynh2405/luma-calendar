@@ -210,7 +210,7 @@ export function TimelineView({ cursor }: { cursor: DayKey }) {
                       bottom: 0,
                       borderLeftWidth: zoom !== 92 || parseDayKey(d).d === 1 ? StyleSheet.hairlineWidth : 0,
                       borderLeftColor: t.border,
-                      backgroundColor: d === today ? t.accentSoft : isWeekend(d) ? t.weekendTint : 'transparent',
+                      backgroundColor: d === today ? t.cellToday : isWeekend(d) ? t.weekendTint : 'transparent',
                     }}
                   />
                 ))}
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
     height: BAR_H - 3,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     cursor: 'pointer',
   } as object,
-  progress: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: radius.sm },
+  progress: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: radius.md },
   deadline: { width: 8, height: 8, transform: [{ rotate: '45deg' }] },
   deadlineShort: { position: 'absolute', right: 3 },
   handle: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 7, cursor: 'ew-resize' } as object,

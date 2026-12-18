@@ -18,7 +18,7 @@ import { useData } from '@/data/store';
 import { useWeather } from '@/data/weather';
 import { type T, useLocale, useT, weekdayShort } from '@/i18n';
 import type { StringKey } from '@/i18n/strings';
-import { Button, Field, Txt } from '@/ui/primitives';
+import { Button, elevation, Field, motion, Txt } from '@/ui/primitives';
 import { radius, space, useTheme, withAlpha, TOUCH } from '@/ui/theme';
 
 import { AppShell } from '../shell/AppShell';
@@ -126,7 +126,7 @@ function WeatherContent() {
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               onPress={() => setCity(c.id)}
-              style={[styles.chip, { borderColor: on ? t.accent : t.border, backgroundColor: on ? t.accentSoft : 'transparent' }]}
+              style={[styles.chip, motion(), { borderColor: on ? t.accent : t.border, backgroundColor: on ? t.accentSoft : 'transparent' }]}
             >
               <Txt size="sm" weight={on ? 'semibold' : 'regular'} color={on ? 'accent' : 'textMuted'}>{locale === 'vi' ? c.vi : c.en}</Txt>
             </Pressable>
@@ -212,7 +212,7 @@ function TodayCard({ day, now, T }: { day: WeatherDay; now: import('@/core/weath
   const Icon = ICONS[now?.condition ?? day.condition];
   const wet = level === 'likely' || level === 'wet';
   return (
-    <View style={[styles.today, { backgroundColor: wet ? withAlpha(t.accent, 0.1) : t.surface, borderColor: wet ? t.accent : t.border }]}>
+    <View style={[styles.today, elevation(t, 'sm'), { backgroundColor: wet ? withAlpha(t.accent, 0.1) : t.surface, borderColor: wet ? t.accent : t.border }]}>
       <View style={styles.todayTop}>
         <Icon size={48} color={iconColor(now?.condition ?? day.condition, t)} strokeWidth={1.5} />
         <View style={{ flex: 1 }}>

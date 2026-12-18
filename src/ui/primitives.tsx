@@ -195,7 +195,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
     >
       <Txt style={{ flex: 1 }}>{label}</Txt>
       <View style={[styles.track, { backgroundColor: value ? t.accent : t.borderStrong }, motion()]}>
-        <View style={[styles.thumb, { transform: [{ translateX: value ? 16 : 0 }], backgroundColor: '#fff' }, motion()]} />
+        <View style={[styles.thumb, { transform: [{ translateX: value ? 16 : 0 }], backgroundColor: '#fff' }, elevation(t, 'sm'), motion()]} />
       </View>
     </Pressable>
   );
