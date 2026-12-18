@@ -1,5 +1,5 @@
 /** Agenda / schedule: continuous list of upcoming days that have events. */
-import { X } from 'lucide-react-native';
+import { CalendarDays, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { addDays, type DayKey, maxDay } from '@/core/time/days';
 import { instantToWall, todayKey } from '@/core/time/zone';
 import { eventColor } from '@/data/store';
 import { formatShortDate, lunarFullLabel, useLocale, useT } from '@/i18n';
+import { EmptyState } from '@/ui/EmptyState';
 import { Button, HoverPressable, Txt } from '@/ui/primitives';
 import { TOUCH, useTheme } from '@/ui/theme';
 
@@ -49,9 +50,7 @@ export function AgendaView({ cursor }: { cursor: DayKey }) {
   return (
     <ScrollView contentContainerStyle={{ padding: narrow ? 8 : 16, paddingBottom: narrow ? 96 : 16, gap: 4, maxWidth: 820, width: '100%', alignSelf: 'center' }}>
       {groups.length === 0 ? (
-        <Txt color="textMuted" style={{ padding: 24, textAlign: 'center' }}>
-          {T('noEvents')}
-        </Txt>
+        <EmptyState icon={CalendarDays} title={T('noEvents')} hint={T('emptyAgendaHint')} />
       ) : null}
       {groups.map(({ day, list }) => {
         const info = dayInfo(day);

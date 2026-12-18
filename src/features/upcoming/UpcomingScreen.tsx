@@ -2,7 +2,7 @@
  * Upcoming jobs: the next 3–5 jobs (events and tasks with a date) counted from the day being viewed
  * in the calendar. Each job is a button: click opens its details, hover shows ✕ (delete, with confirm).
  */
-import { Clock, MapPin, Plus, X } from 'lucide-react-native';
+import { CheckCircle2, Clock, MapPin, Plus, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -13,7 +13,8 @@ import { taskProgress } from '@/core/tasks/tasks';
 import { addDays, type DayKey, diffDays } from '@/core/time/days';
 import { formatMinutes, instantToWall, todayKey } from '@/core/time/zone';
 import { eventColor } from '@/data/store';
-import { formatLongDate, lunarCellLabel, useLocale, weekdayShort } from '@/i18n';
+import { formatLongDate, lunarCellLabel, useLocale, useT, weekdayShort } from '@/i18n';
+import { EmptyState } from '@/ui/EmptyState';
 import { Button, Segmented, Txt } from '@/ui/primitives';
 import { radius, space, useTheme, withAlpha } from '@/ui/theme';
 
@@ -44,6 +45,7 @@ function useNowMs() {
 
 function UpcomingContent() {
   const t = useTheme();
+  const T = useT();
   const locale = useLocale();
   const vi = locale === 'vi';
   const { settings, tz } = useCalendarData();
@@ -117,7 +119,7 @@ function UpcomingContent() {
 
       {jobs.length === 0 && !next ? (
         <View style={[styles.empty, { borderColor: t.border }]}>
-          <Txt color="textMuted">{vi ? 'Không có việc nào sắp tới.' : 'Nothing coming up.'}</Txt>
+          <EmptyState icon={CheckCircle2} title={T('emptyUpcomingTitle')} hint={T('emptyUpcomingHint')} />
         </View>
       ) : (
         <View style={{ gap: 10 }}>
