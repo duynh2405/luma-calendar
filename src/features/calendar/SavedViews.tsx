@@ -29,7 +29,7 @@ export function SavedViews({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <View style={{ gap: 2 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6 }}>
-        <Txt size="sm" weight="semibold" color="textMuted" style={{ flex: 1 }}>{T('savedViews')}</Txt>
+        <Txt size="xs" weight="semibold" color="textMuted" style={{ flex: 1, textTransform: 'uppercase', letterSpacing: 0.6 }}>{T('savedViews')}</Txt>
         <IconButton
           icon={Plus}
           size="sm"

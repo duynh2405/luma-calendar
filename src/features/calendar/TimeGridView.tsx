@@ -14,7 +14,7 @@ import { type DayKey, isWeekend } from '@/core/time/days';
 import { formatMinutes, instantToWall, nowWall, wallToInstant } from '@/core/time/zone';
 import { eventColor } from '@/data/store';
 import { lunarCellLabel, useLocale, useT, weekdayShort } from '@/i18n';
-import { Txt } from '@/ui/primitives';
+import { elevation, motion, Txt } from '@/ui/primitives';
 import { radius, useTheme, withAlpha } from '@/ui/theme';
 
 import { changeInstanceTime, type DisplayEvent, openInstance, requestDelete } from './actions';
@@ -225,7 +225,7 @@ export function TimeGridView({ days }: { days: DayKey[] }) {
           return (
             <Pressable
               key={d}
-              style={[styles.headerCell, days.length > 1 && d === cursor && { backgroundColor: t.accentSoft }]}
+              style={[styles.headerCell, days.length > 1 && d === cursor && { backgroundColor: t.cellToday }]}
               onPress={() => {
                 useUi.getState().setCursor(d);
                 useUi.getState().setView('day');
@@ -360,7 +360,7 @@ export function TimeGridView({ days }: { days: DayKey[] }) {
                   styles.dayCol,
                   { borderLeftColor: t.border },
                   isWeekend(d) && { backgroundColor: t.weekendTint },
-                  days.length > 1 && d === cursor && { backgroundColor: t.accentSoft },
+                  days.length > 1 && d === cursor && { backgroundColor: t.cellToday },
                 ]}
                 onPointerDown={isWeb ? ((e: RNPointerEvent) => beginCreate(e, gridPointFromEvent(e, col))) : undefined}
               >
@@ -418,12 +418,14 @@ export function TimeGridView({ days }: { days: DayKey[] }) {
                             backgroundColor: withAlpha(color, selected ? 0.4 : t.tintAlpha),
                             borderLeftColor: color,
                             opacity: ghost ? 0.85 : s.event.doneAt ? 0.55 : 1,
-                            borderTopLeftRadius: s.continuesBefore ? 0 : radius.sm,
-                            borderTopRightRadius: s.continuesBefore ? 0 : radius.sm,
-                            borderBottomLeftRadius: s.continuesAfter ? 0 : radius.sm,
-                            borderBottomRightRadius: s.continuesAfter ? 0 : radius.sm,
+                            borderTopLeftRadius: s.continuesBefore ? 0 : radius.md,
+                            borderTopRightRadius: s.continuesBefore ? 0 : radius.md,
+                            borderBottomLeftRadius: s.continuesAfter ? 0 : radius.md,
+                            borderBottomRightRadius: s.continuesAfter ? 0 : radius.md,
                           },
-                          ghost && { shadowColor: t.shadow, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
+                          ghost && elevation(t, 'md'),
+                          selected && !ghost && elevation(t, 'sm'),
+                          !ghost && motion(),
                           isWeb && ({ cursor: ghost ? 'grabbing' : 'pointer' } as object),
                         ]}
                       >

@@ -7,7 +7,7 @@ import type { Calendar } from '@/core/model/types';
 import { useData } from '@/data/store';
 import { useLocale, useT } from '@/i18n';
 import { CalendarIcon } from '@/ui/icons';
-import { Button, Divider, HoverPressable, IconButton, Txt } from '@/ui/primitives';
+import { Button, Divider, HoverPressable, IconButton, motion, Txt } from '@/ui/primitives';
 import { radius, space, TOUCH, useTheme } from '@/ui/theme';
 
 import { createEventNow, goTo, navItems, type Section } from '../shell/nav';
@@ -55,7 +55,7 @@ export function Sidebar({ active: section, onNavigate }: { active: Section; onNa
                   onNavigate?.();
                   goTo(key);
                 }}
-                style={({ hovered }) => [styles.calRow, (hovered || on) && { backgroundColor: on ? t.accentSoft : t.surfaceAlt }]}
+                style={({ hovered }) => [styles.calRow, motion(), (hovered || on) && { backgroundColor: on ? t.accentSoft : t.surfaceAlt }]}
               >
                 <Icon size={16} color={on ? t.accent : t.textMuted} strokeWidth={on ? 2.25 : 1.75} />
                 <Txt size="sm" weight={on ? 'semibold' : 'regular'} color={on ? 'accent' : 'text'}>
@@ -82,7 +82,7 @@ export function Sidebar({ active: section, onNavigate }: { active: Section; onNa
 
       <View style={{ gap: 2 }}>
         <View style={styles.sectionHeader}>
-          <Txt size="sm" weight="semibold" color="textMuted" style={{ flex: 1 }}>
+          <Txt size="xs" weight="semibold" color="textMuted" style={{ flex: 1, textTransform: 'uppercase', letterSpacing: 0.6 }}>
             {T('calendars')}
           </Txt>
           <IconButton icon={Plus} size="sm" title={T('newCalendar')} onPress={() => useUi.getState().setCalendarDialog({ mode: 'create' })} />
@@ -154,7 +154,7 @@ function CalendarRow({ cal, archived }: { cal: Calendar; archived?: boolean }) {
       accessibilityRole="checkbox"
       accessibilityState={{ checked: cal.visible }}
       accessibilityLabel={cal.name}
-      style={({ hovered }: { hovered?: boolean }) => [styles.calRow, hovered && { backgroundColor: t.surfaceAlt }]}
+      style={({ hovered }: { hovered?: boolean }) => [styles.calRow, motion(), hovered && { backgroundColor: t.surfaceAlt }]}
     >
       <View
         style={[
@@ -184,7 +184,7 @@ function NavRow({ icon: Icon, label, onPress }: { icon: typeof Plus; label: stri
     <HoverPressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ hovered }: { hovered?: boolean }) => [styles.calRow, hovered && { backgroundColor: t.surfaceAlt }]}
+      style={({ hovered }: { hovered?: boolean }) => [styles.calRow, motion(), hovered && { backgroundColor: t.surfaceAlt }]}
     >
       <Icon size={16} color={t.textMuted} strokeWidth={1.75} />
       <Txt size="sm">{label}</Txt>
@@ -199,7 +199,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     minHeight: TOUCH ? 44 : 32,
-    paddingLeft: 6,
+    paddingLeft: 8,
+    paddingRight: 4,
     borderRadius: radius.md,
   },
   check: { width: 16, height: 16, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
